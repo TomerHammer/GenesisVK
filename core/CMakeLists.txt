@@ -1,0 +1,24 @@
+cmake_minimum_required(VERSION 3.13.4)
+
+# Force C++20 standard
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+find_package(Vulkan REQUIRED)
+
+add_library(core STATIC
+	window.cpp
+	vulkan_context.cpp
+)
+
+target_include_directories(core
+	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+)
+
+target_link_libraries(core
+	PUBLIC glfw
+	PUBLIC Vulkan::Vulkan
+)
+
+
