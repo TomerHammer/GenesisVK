@@ -30,7 +30,7 @@ public:
 
 	void set_framebuffer_resize_callback(const resizeCallback &callback);
 
-	void wait();
+	static void wait();
 
 private:
 	GLFWwindow* window_ = nullptr;

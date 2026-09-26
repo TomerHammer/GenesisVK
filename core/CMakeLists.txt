@@ -10,6 +10,12 @@ find_package(Vulkan REQUIRED)
 add_library(core STATIC
 	window.cpp
 	vulkan_context.cpp
+	swapchain.cpp
+	renderer.cpp
+	buffer.cpp
+	buffer_uploader.cpp
+	descriptor_set_manager.cpp
+	graphics_pipeline.cpp
 )
 
 target_include_directories(core
