@@ -1,0 +1,28 @@
+#pragma once
+
+class Camera;
+class Window;
+
+// Free-fly controls (active only while the window is focused and RMB is held):
+// - Hold right mouse: capture the cursor; move the mouse to look around.
+// - W/S: move forward/backward along the view direction.
+// - A/D: move left/right relative to the view.
+// - Q/E: move down/up along world Z.
+// - Either Shift: multiply movement speed by 4 (2 -> 8 world units/second).
+// Combined movement is normalized. There is no inertia, gravity, or collision.
+// Mouse sensitivity is 0.1 degrees/pixel; pitch is limited to +/-89 degrees.
+// Releasing RMB or losing focus releases the cursor and stops navigation.
+// Starting capture resets the mouse baseline to prevent a sudden rotation.
+class CameraController
+{
+public:
+	void update(Window& window, Camera& camera, float deltaSeconds);
+
+private:
+	bool navigating_ = false;
+	double previousCursorX_ = 0.0;
+	double previousCursorY_ = 0.0;
+	static constexpr float movementSpeed_ = 2.0f;
+	static constexpr float shiftMultiplier_ = 4.0f;
+	static constexpr float mouseSensitivity_ = 0.1f;
+};

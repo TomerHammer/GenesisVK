@@ -9,6 +9,8 @@ find_package(Vulkan REQUIRED)
 
 add_library(core STATIC
 	window.cpp
+	camera.cpp
+	camera_controller.cpp
 	vulkan_context.cpp
 	swapchain.cpp
 	renderer.cpp
@@ -24,6 +26,7 @@ target_include_directories(core
 
 target_link_libraries(core
 	PUBLIC glfw
+	PUBLIC glm
 	PUBLIC Vulkan::Vulkan
 )
 

@@ -15,6 +15,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <chrono>
+#include <algorithm>
 #include <memory>
 
 #include "renderer.h"
@@ -25,6 +26,8 @@
 #include "swapchain.h"
 #include "vulkan_context.h"
 #include "window.h"
+#include "camera.h"
+#include "camera_controller.h"
 
 enum  EDescriptorBinding : uint8_t
 {
@@ -150,9 +153,9 @@ private:
 
 		UniformBufferObject ubo{};
 		ubo.model = glm::rotate(glm::mat4(1.0f), time * glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f));
-		ubo.view = glm::lookAt(glm::vec3(2.0f, 2.0f, 2.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+		ubo.view = camera_.view_matrix();
 		const auto extent = swapchain_->extent();
-		ubo.proj = glm::perspective(glm::radians(45.0f), static_cast<float>(extent.width) / static_cast<float>(extent.height), 0.1f, 10.0f);
+		ubo.proj = camera_.projection_matrix(static_cast<float>(extent.width) / static_cast<float>(extent.height));
 
 		memcpy(uniformBuffersMapped_[frameIndex], &ubo, sizeof(ubo));
 	}
@@ -230,10 +233,14 @@ private:
 
 	void mainLoop()
 	{
-
+		auto previousFrameTime = std::chrono::steady_clock::now();
 		while (!window_.should_close())
 		{
 			Window::sync();
+			const auto currentFrameTime = std::chrono::steady_clock::now();
+			const float deltaSeconds = std::min(std::chrono::duration<float>(currentFrameTime - previousFrameTime).count(), 0.1f);
+			previousFrameTime = currentFrameTime;
+			cameraController_.update(window_, camera_, deltaSeconds);
 			renderer_->draw_frame([this](vk::raii::CommandBuffer& commandBuffer, uint32_t frameIndex)
 				{
 					updateUniformBuffer(frameIndex);
@@ -250,6 +257,8 @@ private:
 
 	// members
 	Window window_;
+	Camera camera_;
+	CameraController cameraController_;
 	VulkanContext vulkanContext_;
 
 	vk::raii::SurfaceKHR surface_ = nullptr;

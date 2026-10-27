@@ -44,6 +44,33 @@ void Window::sync()
 	glfwPollEvents();
 }
 
+bool Window::is_key_pressed(int key) const
+{
+	return glfwGetKey(window_, key) == GLFW_PRESS;
+}
+
+bool Window::is_mouse_button_pressed(int button) const
+{
+	return glfwGetMouseButton(window_, button) == GLFW_PRESS;
+}
+
+bool Window::is_focused() const
+{
+	return glfwGetWindowAttrib(window_, GLFW_FOCUSED) == GLFW_TRUE;
+}
+
+std::pair<double, double> Window::cursor_position() const
+{
+	double x, y;
+	glfwGetCursorPos(window_, &x, &y);
+	return {x, y};
+}
+
+void Window::set_cursor_captured(bool captured)
+{
+	glfwSetInputMode(window_, GLFW_CURSOR, captured ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+}
+
 std::pair<uint32_t, const char**> Window::get_required_extensions() const
 {
 	uint32_t glfwExtensionsCount = 0;

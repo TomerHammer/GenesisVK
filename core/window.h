@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <utility>
 
 #include <vulkan/vulkan_raii.hpp>
 #include <GLFW/glfw3.h>
@@ -17,6 +18,11 @@ public:
 	~Window();
 
 	bool should_close() const;
+	bool is_key_pressed(int key) const;
+	bool is_mouse_button_pressed(int button) const;
+	bool is_focused() const;
+	std::pair<double, double> cursor_position() const;
+	void set_cursor_captured(bool captured);
 
 	// Polls for and processes events
 	static void sync();
