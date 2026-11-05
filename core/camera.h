@@ -24,5 +24,5 @@ private:
 	float pitchDegrees_ = -35.2643897f;
 	float verticalFovDegrees_ = 45.0f;
 	float nearPlane_ = 0.1f;
-	float farPlane_ = 100.0f;
+	float farPlane_ = 10000.0f;
 };

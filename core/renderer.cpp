@@ -165,7 +165,7 @@ void Renderer::record_command_buffer(uint32_t imageIndex, SceneRecorder const& r
 		vk::AccessFlagBits2::eNone, vk::AccessFlagBits2::eColorAttachmentWrite,
 		vk::PipelineStageFlagBits2::eColorAttachmentOutput, vk::PipelineStageFlagBits2::eColorAttachmentOutput);
 
-	const vk::ClearValue clearColor = vk::ClearColorValue{ 0.0f, 0.0f, 0.0f, 1.0f };
+	const vk::ClearValue clearColor = vk::ClearColorValue{ 0.1f, 0.1f, 0.1f, 1.0f };
 	const vk::RenderingAttachmentInfo attachmentInfo{
 		.imageView = swapchain_.image_views()[imageIndex],
 		.imageLayout = vk::ImageLayout::eColorAttachmentOptimal,

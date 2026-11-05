@@ -69,15 +69,58 @@ struct Vertex
 };
 
 const std::vector<Vertex> vertices = {
-	{{0.5f, -0.5f}, {1.0f, 0.0f, 0.0f}},
-	{{0.5f, 0.5f}, {0.0f, 1.0f, 0.0f}},
-	{{-0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}},
-	{{-0.5f, -0.5f}, {1.0f, 1.0f, 1.0f}}
+	{{1.0f, -1.0f}, {0.0f, 1.0f, 0.2f}},
+	{{1.0f, 1.0f}, {0.0f, 1.0f, 0.2f}},
+	{{-1.0f, 1.0f}, {0.0f, 1.0f, 0.2f}},
+	{{-1.0f, -1.0f}, {0.0f, 1.0f, 0.2f}}
 	};
 
 const std::vector<uint16_t> indices = {
 	0, 1, 2, 2, 3, 0
 };
+
+struct AxisVertex
+{
+	glm::vec3 pos;
+	glm::vec3 color;
+
+	static vk::VertexInputBindingDescription getBindingDescription()
+	{
+		return {.binding = 0, .stride = sizeof(AxisVertex), .inputRate = vk::VertexInputRate::eVertex};
+	}
+
+	static std::vector<vk::VertexInputAttributeDescription> getAttributeDescriptions()
+	{
+		return {
+			{.location = 0, .binding = 0, .format = vk::Format::eR32G32B32Sfloat, .offset = offsetof(AxisVertex, pos)},
+			{.location = 1, .binding = 0, .format = vk::Format::eR32G32B32Sfloat, .offset = offsetof(AxisVertex, color)}
+		};
+	}
+};
+
+// World unit axes: X red, Y green, Z blue (our world is Z-up).
+const std::vector<AxisVertex> axisVertices = {
+	{{0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}},
+	{{1.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}},
+	{{0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
+	{{0.0f, 1.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
+	{{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}},
+	{{0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 1.0f}}
+};
+
+struct OverlayPushConstants
+{
+	// Explicit padded columns avoid CPU/shader float3x3 packing differences.
+	glm::vec4 worldXInCameraSpace;
+	glm::vec4 worldYInCameraSpace;
+	glm::vec4 worldZInCameraSpace;
+	float framebufferWidth;
+	float framebufferHeight;
+};
+static_assert(offsetof(OverlayPushConstants, worldYInCameraSpace) == 16);
+static_assert(offsetof(OverlayPushConstants, worldZInCameraSpace) == 32);
+static_assert(offsetof(OverlayPushConstants, framebufferWidth) == 48);
+static_assert(sizeof(OverlayPushConstants) == 56);
 
 struct UniformBufferObject
 {
@@ -110,12 +153,14 @@ private:
 			descriptorResources_->layout(), Vertex::getBindingDescription(), Vertex::getAttributeDescriptions());
 		createCommandPool();
 		createVertexBuffer();
+		createAxisResources();
 		createIndexBuffer();
 		createUniformBuffers();
 		writeUniformBufferDescriptors();
 		renderer_ = std::make_unique<Renderer>(vulkanContext_, *swapchain_, [this]()
 			{
 				graphicsPipeline_->recreate();
+				axisPipeline_->recreate();
 			});
 		set_framebuffer_resize_callback();
 	}
@@ -152,7 +197,7 @@ private:
 		float time = std::chrono::duration<float, std::chrono::seconds::period>(currentTime - startTime).count();
 
 		UniformBufferObject ubo{};
-		ubo.model = glm::rotate(glm::mat4(1.0f), time * glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+		ubo.model = glm::scale(glm::mat4(1.0f), glm::vec3(5.0f, 5.0f, 5.0f));
 		ubo.view = camera_.view_matrix();
 		const auto extent = swapchain_->extent();
 		ubo.proj = camera_.projection_matrix(static_cast<float>(extent.width) / static_cast<float>(extent.height));
@@ -183,6 +228,23 @@ private:
 		vertexBuffer_ = BufferUploader::upload(vulkanContext_, vertices.data(), bufferSize, vk::BufferUsageFlagBits::eVertexBuffer);
 	}
 
+	void createAxisResources()
+	{
+		GraphicsPipelineOptions options;
+		options.topology = vk::PrimitiveTopology::eLineList;
+		options.vertexEntryPoint = "overlayVertMain";
+		options.pushConstantRanges = {{
+			.stageFlags = vk::ShaderStageFlagBits::eVertex,
+			.offset = 0,
+			.size = sizeof(OverlayPushConstants)
+		}};
+		axisPipeline_ = std::make_unique<GraphicsPipeline>(vulkanContext_, *swapchain_,
+			descriptorResources_->layout(), AxisVertex::getBindingDescription(), AxisVertex::getAttributeDescriptions(),
+			std::move(options));
+		axisVertexBuffer_ = BufferUploader::upload(vulkanContext_, axisVertices.data(),
+			sizeof(AxisVertex) * axisVertices.size(), vk::BufferUsageFlagBits::eVertexBuffer);
+	}
+
 	void recordScene(vk::raii::CommandBuffer& commandBuffer, uint32_t frameIndex)
 	{
 		commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, graphicsPipeline_->handle());
@@ -191,6 +253,18 @@ private:
 		commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, graphicsPipeline_->layout(), 0,
 			*descriptorResources_->set(frameIndex), nullptr);
 		commandBuffer.drawIndexed(static_cast<uint32_t>(indices.size()), 1, 0, 0, 0);
+
+		// Draw last, using only camera rotation (no translation or perspective).
+		commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, axisPipeline_->handle());
+		commandBuffer.bindVertexBuffers(0, *axisVertexBuffer_.handle(), {0});
+		const auto extent = swapchain_->extent();
+		const glm::mat3 rotation(camera_.view_matrix());
+		const OverlayPushConstants overlay{
+			glm::vec4(rotation[0], 0.0f), glm::vec4(rotation[1], 0.0f), glm::vec4(rotation[2], 0.0f),
+			static_cast<float>(extent.width), static_cast<float>(extent.height)};
+		commandBuffer.pushConstants<OverlayPushConstants>(axisPipeline_->layout(),
+			vk::ShaderStageFlagBits::eVertex, 0, overlay);
+		commandBuffer.draw(static_cast<uint32_t>(axisVertices.size()), 1, 0, 0);
 	}
 
 	// command pool for graphics and presentation queue family
@@ -267,12 +341,14 @@ private:
 
 	Buffer vertexBuffer_;
 	Buffer indexBuffer_;
+	Buffer axisVertexBuffer_;
 
 	std::vector<Buffer> uniformBuffers_;
 	std::vector<void*> uniformBuffersMapped_;
 
 	std::unique_ptr<DescriptorSetManager> descriptorResources_;
 	std::unique_ptr<GraphicsPipeline> graphicsPipeline_;
+	std::unique_ptr<GraphicsPipeline> axisPipeline_;
 	std::unique_ptr<Renderer> renderer_;
 };
 int main()

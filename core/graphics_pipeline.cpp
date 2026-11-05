@@ -13,14 +13,16 @@
 GraphicsPipeline::GraphicsPipeline(VulkanContext const& vulkanContext, Swapchain const& swapchain,
 	vk::raii::DescriptorSetLayout const& descriptorSetLayout,
 	vk::VertexInputBindingDescription vertexBinding,
-	std::vector<vk::VertexInputAttributeDescription> vertexAttributes)
+	std::vector<vk::VertexInputAttributeDescription> vertexAttributes,
+	GraphicsPipelineOptions options)
 	: vulkanContext_(vulkanContext), swapchain_(swapchain), vertexBinding_(vertexBinding),
-	  vertexAttributes_(std::move(vertexAttributes))
+	  vertexAttributes_(std::move(vertexAttributes)), options_(std::move(options))
 {
 	const vk::PipelineLayoutCreateInfo layoutInfo{
 		.setLayoutCount = 1,
 		.pSetLayouts = &*descriptorSetLayout,
-		.pushConstantRangeCount = 0
+		.pushConstantRangeCount = static_cast<uint32_t>(options_.pushConstantRanges.size()),
+		.pPushConstantRanges = options_.pushConstantRanges.data()
 	};
 	layout_ = vk::raii::PipelineLayout(vulkanContext_.device(), layoutInfo);
 	create_graphics_pipeline();
@@ -54,7 +56,7 @@ void GraphicsPipeline::create_graphics_pipeline()
 	const vk::PipelineShaderStageCreateInfo vertexShaderStage{
 		.stage = vk::ShaderStageFlagBits::eVertex,
 		.module = shaderModule,
-		.pName = "vertMain"
+		.pName = options_.vertexEntryPoint.c_str()
 	};
 	const vk::PipelineShaderStageCreateInfo fragmentShaderStage{
 		.stage = vk::ShaderStageFlagBits::eFragment,
@@ -70,7 +72,7 @@ void GraphicsPipeline::create_graphics_pipeline()
 		.pVertexAttributeDescriptions = vertexAttributes_.data()
 	};
 	const vk::PipelineInputAssemblyStateCreateInfo inputAssembly{
-		.topology = vk::PrimitiveTopology::eTriangleList
+		.topology = options_.topology
 	};
 
 	const auto extent = swapchain_.extent();
