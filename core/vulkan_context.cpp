@@ -97,7 +97,7 @@ void VulkanContext::createLogicalDevice(vk::raii::SurfaceKHR const& surface)
 		vk::PhysicalDeviceVulkan11Features,
 		vk::PhysicalDeviceVulkan13Features,
 		vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT> featureChain{
-		{},
+		{ .features{.tessellationShader = VK_TRUE} },
 		{ .shaderDrawParameters = VK_TRUE },
 		{ .synchronization2 = VK_TRUE, .dynamicRendering = VK_TRUE },
 		{ .extendedDynamicState = VK_TRUE }
@@ -174,7 +174,8 @@ bool VulkanContext::isDeviceSuitable(vk::raii::PhysicalDevice const& physicalDev
 	bool supportsRequiredFeatures = features.get<vk::PhysicalDeviceVulkan11Features>().shaderDrawParameters &&
 		features.get<vk::PhysicalDeviceVulkan13Features>().dynamicRendering &&
 		features.get<vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>().extendedDynamicState &&
-		features.get<vk::PhysicalDeviceSynchronization2Features>().synchronization2;
+		features.get<vk::PhysicalDeviceSynchronization2Features>().synchronization2 &&
+		features.get<vk::PhysicalDeviceFeatures2>().features.tessellationShader;
 
 	return supportsVulkan1_3 && supportsGraphics && supportsSynchronization2 && supportsAllRequiredExtensions && supportsRequiredFeatures && supportsPresent;
 }
