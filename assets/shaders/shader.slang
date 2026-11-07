@@ -126,7 +126,12 @@ VSOutput domainMain(float2 uv : SV_DomainLocation, OutputPatch<ControlPoint, 4> 
 	float3 position = lerp(bottom, top, uv.y);
 	position.z += terrainHeight(position.xy);
 	output.pos = mul(ubo.projection, mul(ubo.view, float4(position, 1.0)));
-	output.color =  patch[0].inColor; 
+	const float colorHeightRange = 6.0f;
+	const float3 valleyColor = float3(0.025f, 0.10f, 0.32f);
+	const float3 midColor = float3(0.16f, 0.50f, 0.20f);
+	const float3 peakColor = float3(1.0f, 0.79f, 0.28f);
+	float heightBlend = saturate(abs(position.z) / colorHeightRange);
+	output.color = lerp(midColor, position.z < 0.0f ? valleyColor : peakColor, heightBlend);
 	return output;
 }
 
