@@ -55,6 +55,16 @@ vk::raii::Pipeline GraphicsPipeline::create_graphics_pipeline() const
 		.module = shaderModule,
 		.pName = config_.vertex_shader_entry_point.c_str()
 	};
+	const vk::PipelineShaderStageCreateInfo hullShaderStage{
+		.stage = vk::ShaderStageFlagBits::eTessellationControl,
+		.module = shaderModule,
+		.pName = "hullMain"
+	};
+	const vk::PipelineShaderStageCreateInfo domainShaderStage{
+		.stage = vk::ShaderStageFlagBits::eTessellationEvaluation,
+		.module = shaderModule,
+		.pName = "domainMain"
+	};
 	const vk::PipelineShaderStageCreateInfo fragmentShaderStage{
 		.stage = vk::ShaderStageFlagBits::eFragment,
 		.module = shaderModule,

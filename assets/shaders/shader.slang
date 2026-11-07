@@ -71,9 +71,9 @@ ControlPoint hullMain(InputPatch<ControlPoint, 4> patch, uint id : SV_OutPutCont
 [domain("quad")]
 VSOutput domainMain(float2 uv : SV_DomainLocation, OutputPatch<ControlPoint, 4> patch) {
 	VSOutput output;
-	// Interpolate the positions of the control points based on the UV coordinates to get the final vertex position.
-	float3 bottom = lerp(patch[0].inPosition, patch[3].inPosition, uv.x);
-	float3 top = lerp(patch[1].inPosition, patch[2].inPosition, uv.x);
+	// Increasing u moves from the left corner to the right corner on each edge.
+	float3 bottom = lerp(patch[3].inPosition, patch[0].inPosition, uv.x);
+	float3 top = lerp(patch[2].inPosition, patch[1].inPosition, uv.x);
 	float3 position = lerp(bottom, top, uv.y);
 	output.pos = mul(ubo.projection, mul(ubo.view, float4(position, 1.0)));
 	output.color =  patch[0].inColor; 

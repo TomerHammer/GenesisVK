@@ -76,7 +76,7 @@ const std::vector<Vertex> vertices = {
 	};
 
 const std::vector<uint16_t> indices = {
-	0, 1, 2, 2, 3, 0
+	0, 1, 2, 3 
 };
 
 struct AxisVertex
@@ -210,7 +210,7 @@ private:
 			.binding = EDescriptorBinding::UNIFORM_BUFFER,
 			.descriptorType = vk::DescriptorType::eUniformBuffer,
 			.descriptorCount = 1,
-			.stageFlags = vk::ShaderStageFlagBits::eVertex
+			.stageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eTessellationEvaluation
 		};
 		const vk::DescriptorPoolSize uniformPoolSize{
 			.type = vk::DescriptorType::eUniformBuffer,
