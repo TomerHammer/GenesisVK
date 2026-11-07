@@ -48,12 +48,12 @@ struct TessFactors {
 TessFactors constants(InputPatch<ControlPoint, 4> patch) {
 	TessFactors factors;
 	// Set the tessellation factors for the outer edges and inner area of the patch.
-	factors.outer[0] = 2.0f; // Edge 0
-	factors.outer[1] = 2.0f; // Edge 1
-	factors.outer[2] = 2.0f; // Edge 2
-	factors.outer[3] = 2.0f; // Edge 3
-	factors.inner[0] = 2.0f; // Inner factor 0
-	factors.inner[1] = 2.0f; // Inner factor 1
+	factors.outer[0] = 256.0f; // Edge 0
+	factors.outer[1] = 256.0f; // Edge 1
+	factors.outer[2] = 256.0f; // Edge 2
+	factors.outer[3] = 256.0f; // Edge 3
+	factors.inner[0] = 256.0f; // Inner factor 0
+	factors.inner[1] = 256.0f; // Inner factor 1
 	return factors;
 }
 
@@ -67,6 +67,55 @@ ControlPoint hullMain(InputPatch<ControlPoint, 4> patch, uint id : SV_OutPutCont
 	return patch[id];
 }
 
+float terrainGradientDot(int2 cell, float2 offset) {
+	// Hash the grid corner to select one of eight unit gradients.
+	uint hash = (asuint(cell.x) * 0x9e3779b9u) ^ (asuint(cell.y) * 0x85ebca6bu);
+	hash ^= hash >> 16;
+	hash *= 0x7feb352du;
+	hash ^= hash >> 15;
+	hash *= 0x846ca68bu;
+	hash ^= hash >> 16;
+
+	float x = (hash & 1u) != 0u ? -offset.x : offset.x;
+	float y = (hash & 2u) != 0u ? -offset.y : offset.y;
+	if ((hash & 4u) != 0u) {
+		return (x + y) * 0.70710678f;
+	}
+	return (hash & 8u) != 0u ? x : y;
+}
+
+float terrainNoise(float2 position) {
+	int2 cell = int2(floor(position));
+	float2 local = position - float2(cell);
+	// Quintic weights keep the slope continuous across grid boundaries.
+	float2 blend = local * local * local * (local * (local * 6.0f - 15.0f) + 10.0f);
+
+	float bottomLeft = terrainGradientDot(cell, local);
+	float bottomRight = terrainGradientDot(cell + int2(1, 0), local - float2(1, 0));
+	float topLeft = terrainGradientDot(cell + int2(0, 1), local - float2(0, 1));
+	float topRight = terrainGradientDot(cell + int2(1, 1), local - float2(1, 1));
+	return lerp(lerp(bottomLeft, bottomRight, blend.x),
+		lerp(topLeft, topRight, blend.x), blend.y);
+}
+
+float terrainHeight(float2 worldXY) {
+	const float featureSize = 128.0f;
+	const float heightScale = 24.0f;
+	const int octaves = 5;
+	float2 samplePosition = worldXY / featureSize;
+	float height = 0.0f;
+	float amplitude = 1.0f;
+	float totalAmplitude = 0.0f;
+
+	for (int octave = 0; octave < octaves; ++octave) {
+		height += terrainNoise(samplePosition) * amplitude;
+		totalAmplitude += amplitude;
+		samplePosition *= 2.0f;
+		amplitude *= 0.5f;
+	}
+	return heightScale * (height / totalAmplitude);
+}
+
 [shader("domain")]
 [domain("quad")]
 VSOutput domainMain(float2 uv : SV_DomainLocation, OutputPatch<ControlPoint, 4> patch) {
@@ -75,6 +124,7 @@ VSOutput domainMain(float2 uv : SV_DomainLocation, OutputPatch<ControlPoint, 4> 
 	float3 bottom = lerp(patch[3].inPosition, patch[0].inPosition, uv.x);
 	float3 top = lerp(patch[2].inPosition, patch[1].inPosition, uv.x);
 	float3 position = lerp(bottom, top, uv.y);
+	position.z += terrainHeight(position.xy);
 	output.pos = mul(ubo.projection, mul(ubo.view, float4(position, 1.0)));
 	output.color =  patch[0].inColor; 
 	return output;

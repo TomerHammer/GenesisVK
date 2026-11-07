@@ -236,7 +236,7 @@ private:
 		float time = std::chrono::duration<float, std::chrono::seconds::period>(currentTime - startTime).count();
 
 		UniformBufferObject ubo{};
-		ubo.model = glm::scale(glm::mat4(1.0f), glm::vec3(5.0f, 5.0f, 5.0f));
+		ubo.model = glm::scale(glm::mat4(1.0f), glm::vec3(256.0f, 256.0f, 256.0f));
 		ubo.view = camera_.view_matrix();
 		const auto extent = swapchain_->extent();
 		ubo.proj = camera_.projection_matrix(static_cast<float>(extent.width) / static_cast<float>(extent.height));
