@@ -11,6 +11,11 @@ struct UniformBuffer{
 
 ConstantBuffer<UniformBuffer> ubo; 
 
+struct ControlPoint{
+	float3 inPosition;
+	float3 inColor;
+};
+
 struct OverlayConstants{
 // uses 112 bytes of 128 bytes available in push constant range
 	float4 worldXInCameraSpace;
@@ -27,10 +32,51 @@ struct VSOutput{
 };
 
 [shader("vertex")]
-VSOutput vertMain(VsInput input) {
+ControlPoint vertMain(VsInput input) {
+	ControlPoint point;
+	// Convert postions to world space.
+	point.inPosition = mul(ubo.model, float4(input.inPosition, 0.0, 1.0)).xyz;
+	point.inColor = input.inColor;
+	return point;
+}
+
+struct TessFactors {
+    float outer[4] : SV_TessFactor;
+    float inner[2] : SV_InsideTessFactor;
+};
+
+TessFactors constants(InputPatch<ControlPoint, 4> patch) {
+	TessFactors factors;
+	// Set the tessellation factors for the outer edges and inner area of the patch.
+	factors.outer[0] = 2.0f; // Edge 0
+	factors.outer[1] = 2.0f; // Edge 1
+	factors.outer[2] = 2.0f; // Edge 2
+	factors.outer[3] = 2.0f; // Edge 3
+	factors.inner[0] = 2.0f; // Inner factor 0
+	factors.inner[1] = 2.0f; // Inner factor 1
+	return factors;
+}
+
+[domain("quad")]
+[partitioning("integer")]
+[outputtopology("triangle_cw")]
+[outputcontrolpoints(4)]
+[patchconstantfunc("constants")]
+[shader("hull")]
+ControlPoint hullMain(InputPatch<ControlPoint, 4> patch, uint id : SV_OutPutControlPointID) {
+	return patch[id];
+}
+
+[shader("domain")]
+[domain("quad")]
+VSOutput domainMain(float2 uv : SV_DomainLocation, OutputPatch<ControlPoint, 4> patch) {
 	VSOutput output;
-	output.pos = mul(ubo.projection, mul(ubo.view, mul(ubo.model, float4(input.inPosition, 0.0, 1.0))));
-	output.color = input.inColor;
+	// Interpolate the positions of the control points based on the UV coordinates to get the final vertex position.
+	float3 bottom = lerp(patch[0].inPosition, patch[3].inPosition, uv.x);
+	float3 top = lerp(patch[1].inPosition, patch[2].inPosition, uv.x);
+	float3 position = lerp(bottom, top, uv.y);
+	output.pos = mul(ubo.projection, mul(ubo.view, float4(position, 1.0)));
+	output.color =  patch[0].inColor; 
 	return output;
 }
 
