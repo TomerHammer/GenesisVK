@@ -22,7 +22,7 @@
 #include "buffer.h"
 #include "buffer_uploader.h"
 #include "descriptor_set_manager.h"
-#include "graphics_pipeline.h"
+#include "graphics_pipeline_builder.h"
 #include "swapchain.h"
 #include "vulkan_context.h"
 #include "window.h"
@@ -149,8 +149,11 @@ private:
 		createLogicalDevice();
 		swapchain_ = std::make_unique<Swapchain>(vulkanContext_, window_, surface_);
 		createDescriptorResources();
-		graphicsPipeline_ = std::make_unique<GraphicsPipeline>(vulkanContext_, *swapchain_,
-			descriptorResources_->layout(), Vertex::getBindingDescription(), Vertex::getAttributeDescriptions());
+		graphicsPipeline_ = std::make_unique<GraphicsPipeline>(
+			GraphicsPipelineBuilder(vulkanContext_, *swapchain_, descriptorResources_->layout())
+				.set_vertex_binding(Vertex::getBindingDescription())
+				.set_vertex_attributes(Vertex::getAttributeDescriptions())
+				.build());
 		createCommandPool();
 		createVertexBuffer();
 		createAxisResources();
@@ -230,17 +233,18 @@ private:
 
 	void createAxisResources()
 	{
-		GraphicsPipelineOptions options;
-		options.topology = vk::PrimitiveTopology::eLineList;
-		options.vertexEntryPoint = "overlayVertMain";
-		options.pushConstantRanges = {{
-			.stageFlags = vk::ShaderStageFlagBits::eVertex,
-			.offset = 0,
-			.size = sizeof(OverlayPushConstants)
-		}};
-		axisPipeline_ = std::make_unique<GraphicsPipeline>(vulkanContext_, *swapchain_,
-			descriptorResources_->layout(), AxisVertex::getBindingDescription(), AxisVertex::getAttributeDescriptions(),
-			std::move(options));
+		axisPipeline_ = std::make_unique<GraphicsPipeline>(
+			GraphicsPipelineBuilder(vulkanContext_, *swapchain_, descriptorResources_->layout())
+				.set_vertex_binding(AxisVertex::getBindingDescription())
+				.set_vertex_attributes(AxisVertex::getAttributeDescriptions())
+				.set_topology(vk::PrimitiveTopology::eLineList)
+				.set_vertex_shader_entry_point("overlayVertMain")
+				.set_push_constant_ranges({{
+					.stageFlags = vk::ShaderStageFlagBits::eVertex,
+					.offset = 0,
+					.size = sizeof(OverlayPushConstants)
+				}})
+				.build());
 		axisVertexBuffer_ = BufferUploader::upload(vulkanContext_, axisVertices.data(),
 			sizeof(AxisVertex) * axisVertices.size(), vk::BufferUsageFlagBits::eVertexBuffer);
 	}

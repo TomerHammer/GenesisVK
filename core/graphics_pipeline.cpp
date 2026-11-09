@@ -10,28 +10,13 @@
 #include "swapchain.h"
 #include "vulkan_context.h"
 
-GraphicsPipeline::GraphicsPipeline(VulkanContext const& vulkanContext, Swapchain const& swapchain,
-	vk::raii::DescriptorSetLayout const& descriptorSetLayout,
-	vk::VertexInputBindingDescription vertexBinding,
-	std::vector<vk::VertexInputAttributeDescription> vertexAttributes,
-	GraphicsPipelineOptions options)
-	: vulkanContext_(vulkanContext), swapchain_(swapchain), vertexBinding_(vertexBinding),
-	  vertexAttributes_(std::move(vertexAttributes)), options_(std::move(options))
+GraphicsPipeline::GraphicsPipeline(GraphicsPipelineConfiguration config)
+	: config_(std::move(config)), layout_(create_pipeline_layout()), pipeline_(create_graphics_pipeline())
 {
-	const vk::PipelineLayoutCreateInfo layoutInfo{
-		.setLayoutCount = 1,
-		.pSetLayouts = &*descriptorSetLayout,
-		.pushConstantRangeCount = static_cast<uint32_t>(options_.pushConstantRanges.size()),
-		.pPushConstantRanges = options_.pushConstantRanges.data()
-	};
-	layout_ = vk::raii::PipelineLayout(vulkanContext_.device(), layoutInfo);
-	create_graphics_pipeline();
 }
-
 void GraphicsPipeline::recreate()
 {
-	pipeline_ = nullptr;
-	create_graphics_pipeline();
+	pipeline_ = create_graphics_pipeline();
 }
 
 vk::raii::Pipeline const& GraphicsPipeline::handle() const
@@ -44,38 +29,69 @@ vk::raii::PipelineLayout const& GraphicsPipeline::layout() const
 	return layout_;
 }
 
-void GraphicsPipeline::create_graphics_pipeline()
+vk::raii::PipelineLayout GraphicsPipeline::create_pipeline_layout() const
 {
-	const auto shaderCode = readFile("assets/spir-v/shader.spv");
+	const vk::PipelineLayoutCreateInfo layoutInfo{
+		.setLayoutCount = 1,
+		.pSetLayouts = &*config_.descriptorSetLayout,
+		.pushConstantRangeCount = static_cast<uint32_t>(config_.pushConstantRanges.size()),
+		.pPushConstantRanges = config_.pushConstantRanges.data()
+	};
+
+	return { config_.vulkanContext.device(), layoutInfo };
+}
+
+vk::raii::Pipeline GraphicsPipeline::create_graphics_pipeline() const
+{
+	const auto shaderCode = readFile(config_.shader_code_path);
 	const vk::ShaderModuleCreateInfo shaderModuleInfo{
 		.codeSize = shaderCode.size(),
 		.pCode = reinterpret_cast<const uint32_t*>(shaderCode.data())
 	};
-	vk::raii::ShaderModule shaderModule(vulkanContext_.device(), shaderModuleInfo);
+	vk::raii::ShaderModule shaderModule(config_.vulkanContext.device(), shaderModuleInfo);
 
 	const vk::PipelineShaderStageCreateInfo vertexShaderStage{
 		.stage = vk::ShaderStageFlagBits::eVertex,
 		.module = shaderModule,
-		.pName = options_.vertexEntryPoint.c_str()
+		.pName = config_.vertex_shader_entry_point.c_str()
 	};
 	const vk::PipelineShaderStageCreateInfo fragmentShaderStage{
 		.stage = vk::ShaderStageFlagBits::eFragment,
 		.module = shaderModule,
-		.pName = "fragMain"
+		.pName = config_.fragment_shader_entry_point.c_str()
 	};
-	const vk::PipelineShaderStageCreateInfo shaderStages[] = { vertexShaderStage, fragmentShaderStage };
+	std::vector<vk::PipelineShaderStageCreateInfo> shaderStages{ vertexShaderStage, fragmentShaderStage };
+
+	// is tessellation enabled?
+	if (!config_.hull_shader_entry_point.empty() && !config_.domain_shader_entry_point.empty())
+	{
+		const vk::PipelineShaderStageCreateInfo hullShaderStage{
+			.stage = vk::ShaderStageFlagBits::eTessellationControl,
+			.module = shaderModule,
+			.pName = config_.hull_shader_entry_point.c_str()
+		};
+
+		const vk::PipelineShaderStageCreateInfo domainShaderStage{
+			.stage = vk::ShaderStageFlagBits::eTessellationEvaluation,
+			.module = shaderModule,
+			.pName = config_.domain_shader_entry_point.c_str()
+		};
+
+		shaderStages.push_back(hullShaderStage);
+		shaderStages.push_back(domainShaderStage);
+	}
 
 	const vk::PipelineVertexInputStateCreateInfo vertexInputState{
 		.vertexBindingDescriptionCount = 1,
-		.pVertexBindingDescriptions = &vertexBinding_,
-		.vertexAttributeDescriptionCount = static_cast<uint32_t>(vertexAttributes_.size()),
-		.pVertexAttributeDescriptions = vertexAttributes_.data()
+		.pVertexBindingDescriptions = &config_.vertexBinding,
+		.vertexAttributeDescriptionCount = static_cast<uint32_t>(config_.vertexAttributes.size()),
+		.pVertexAttributeDescriptions = config_.vertexAttributes.data()
 	};
 	const vk::PipelineInputAssemblyStateCreateInfo inputAssembly{
-		.topology = options_.topology
+		.topology = config_.topology
 	};
 
-	const auto extent = swapchain_.extent();
+	const auto extent = config_.swapchain.extent();
 	const vk::Viewport viewport{
 		0.0f,
 		static_cast<float>(extent.height),
@@ -84,7 +100,7 @@ void GraphicsPipeline::create_graphics_pipeline()
 		0.0f,
 		1.0f
 	};
-	const vk::Rect2D scissor{ {0, 0}, extent };
+	const vk::Rect2D scissor = config_.scissor.value_or(vk::Rect2D{{0, 0}, extent});
 	const vk::PipelineViewportStateCreateInfo viewportState{
 		.viewportCount = 1,
 		.pViewports = &viewport,
@@ -92,45 +108,28 @@ void GraphicsPipeline::create_graphics_pipeline()
 		.pScissors = &scissor
 	};
 
-	const vk::PipelineRasterizationStateCreateInfo rasterizer{
-		.depthClampEnable = VK_FALSE,
-		.rasterizerDiscardEnable = VK_FALSE,
-		.polygonMode = vk::PolygonMode::eFill,
-		.cullMode = vk::CullModeFlagBits::eBack,
-		.frontFace = vk::FrontFace::eCounterClockwise,
-		.depthBiasEnable = VK_FALSE,
-		.lineWidth = 1.0f
-	};
-	const vk::PipelineMultisampleStateCreateInfo multisampling{
-		.rasterizationSamples = vk::SampleCountFlagBits::e1,
-		.sampleShadingEnable = VK_FALSE
-	};
-	const vk::PipelineColorBlendAttachmentState colorBlendAttachment{
-		.blendEnable = vk::False,
-		.colorWriteMask = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG |
-			vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA
-	};
-	const vk::PipelineColorBlendStateCreateInfo colorBlending{
-		.logicOpEnable = vk::False,
-		.logicOp = vk::LogicOp::eCopy,
-		.attachmentCount = 1,
-		.pAttachments = &colorBlendAttachment
-	};
+	const auto colorFormat = config_.swapchain.surface_format().format;
+	auto renderingInfo = config_.renderingInfo;
+	if (renderingInfo.colorAttachmentCount == 1 && !renderingInfo.pColorAttachmentFormats)
+	{
+		renderingInfo.pColorAttachmentFormats = &colorFormat;
+	}
 
-	const auto surfaceFormat = swapchain_.surface_format();
-	const vk::PipelineRenderingCreateInfo renderingInfo{
-		.colorAttachmentCount = 1,
-		.pColorAttachmentFormats = &surfaceFormat.format
-	};
+	auto colorBlending = config_.colorBlending;
+	if (colorBlending.attachmentCount == 1 && !colorBlending.pAttachments)
+	{
+		colorBlending.pAttachments = &config_.colorBlendAttachment;
+	}
+
 	const vk::StructureChain<vk::GraphicsPipelineCreateInfo, vk::PipelineRenderingCreateInfo> createInfoChain{
 		{
-			.stageCount = 2,
-			.pStages = shaderStages,
+			.stageCount = static_cast<uint32_t>(shaderStages.size()),
+			.pStages = shaderStages.data(),
 			.pVertexInputState = &vertexInputState,
 			.pInputAssemblyState = &inputAssembly,
 			.pViewportState = &viewportState,
-			.pRasterizationState = &rasterizer,
-			.pMultisampleState = &multisampling,
+			.pRasterizationState = &config_.rasterizer,
+			.pMultisampleState = &config_.multisampling,
 			.pColorBlendState = &colorBlending,
 			.layout = layout_,
 			.renderPass = nullptr
@@ -138,6 +137,6 @@ void GraphicsPipeline::create_graphics_pipeline()
 		renderingInfo
 	};
 
-	pipeline_ = vk::raii::Pipeline(vulkanContext_.device(), nullptr,
-		createInfoChain.get<vk::GraphicsPipelineCreateInfo>());
+	return { config_.vulkanContext.device(), nullptr,
+		createInfoChain.get<vk::GraphicsPipelineCreateInfo>() };
 }

@@ -18,6 +18,7 @@ add_library(core STATIC
 	buffer_uploader.cpp
 	descriptor_set_manager.cpp
 	graphics_pipeline.cpp
+	graphics_pipeline_builder.cpp
 )
 
 target_include_directories(core
