@@ -8,24 +8,7 @@ GraphicsPipelineBuilder::GraphicsPipelineBuilder(VulkanContext const& vulkanCont
 	: config_{
 		.vulkanContext = vulkanContext,
 		.swapchain = swapchain,
-		.descriptorSetLayout = descriptorSetLayout,
-		.topology = vk::PrimitiveTopology::eTriangleList,
-		.shader_code_path = "assets/spir-v/shader.spv",
-		.vertex_shader_entry_point = "vertMain",
-		.fragment_shader_entry_point = "fragMain",
-		.rasterizer = {
-			.polygonMode = vk::PolygonMode::eFill,
-			.cullMode = vk::CullModeFlagBits::eBack,
-			.frontFace = vk::FrontFace::eCounterClockwise,
-			.lineWidth = 1.0f
-		},
-		.multisampling = {.rasterizationSamples = vk::SampleCountFlagBits::e1},
-		.colorBlendAttachment = {
-			.colorWriteMask = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG |
-				vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA
-		},
-		.colorBlending = {.logicOp = vk::LogicOp::eCopy, .attachmentCount = 1},
-		.renderingInfo = {.colorAttachmentCount = 1}
+		.descriptorSetLayout = descriptorSetLayout
 	}
 {
 }
@@ -88,6 +71,12 @@ GraphicsPipelineBuilder& GraphicsPipelineBuilder::set_hull_shader_entry_point(st
 GraphicsPipelineBuilder& GraphicsPipelineBuilder::set_domain_shader_entry_point(std::string domain_shader_entry_point)
 {
 	config_.domain_shader_entry_point = std::move(domain_shader_entry_point);
+	return *this;
+}
+
+GraphicsPipelineBuilder& GraphicsPipelineBuilder::set_tessellation(vk::PipelineTessellationStateCreateInfo tessellation)
+{
+	config_.tessellation = tessellation;
 	return *this;
 }
 

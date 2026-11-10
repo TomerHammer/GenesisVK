@@ -63,7 +63,8 @@ vk::raii::Pipeline GraphicsPipeline::create_graphics_pipeline() const
 	std::vector<vk::PipelineShaderStageCreateInfo> shaderStages{ vertexShaderStage, fragmentShaderStage };
 
 	// is tessellation enabled?
-	if (!config_.hull_shader_entry_point.empty() && !config_.domain_shader_entry_point.empty())
+	bool is_tessellation_enabled = !config_.hull_shader_entry_point.empty() && !config_.domain_shader_entry_point.empty();
+	if (is_tessellation_enabled)
 	{
 		const vk::PipelineShaderStageCreateInfo hullShaderStage{
 			.stage = vk::ShaderStageFlagBits::eTessellationControl,
@@ -120,22 +121,46 @@ vk::raii::Pipeline GraphicsPipeline::create_graphics_pipeline() const
 	{
 		colorBlending.pAttachments = &config_.colorBlendAttachment;
 	}
+    
+	vk::StructureChain<vk::GraphicsPipelineCreateInfo, vk::PipelineRenderingCreateInfo> createInfoChain;
+	if (is_tessellation_enabled)
+	{
+		createInfoChain = {
+		   {
+			   .stageCount = static_cast<uint32_t>(shaderStages.size()),
+			   .pStages = shaderStages.data(),
+			   .pVertexInputState = &vertexInputState,
+			   .pInputAssemblyState = &inputAssembly,
+			   .pTessellationState = &config_.tessellation,
+			   .pViewportState = &viewportState,
+			   .pRasterizationState = &config_.rasterizer,
+			   .pMultisampleState = &config_.multisampling,
+			   .pColorBlendState = &colorBlending,
+			   .layout = layout_,
+			   .renderPass = nullptr
+		   },
+			renderingInfo
+		};
+	}
+	else {
 
-	const vk::StructureChain<vk::GraphicsPipelineCreateInfo, vk::PipelineRenderingCreateInfo> createInfoChain{
-		{
-			.stageCount = static_cast<uint32_t>(shaderStages.size()),
-			.pStages = shaderStages.data(),
-			.pVertexInputState = &vertexInputState,
-			.pInputAssemblyState = &inputAssembly,
-			.pViewportState = &viewportState,
-			.pRasterizationState = &config_.rasterizer,
-			.pMultisampleState = &config_.multisampling,
-			.pColorBlendState = &colorBlending,
-			.layout = layout_,
-			.renderPass = nullptr
-		},
-		renderingInfo
-	};
+		 createInfoChain = {
+			{
+				.stageCount = static_cast<uint32_t>(shaderStages.size()),
+				.pStages = shaderStages.data(),
+				.pVertexInputState = &vertexInputState,
+				.pInputAssemblyState = &inputAssembly,
+				.pViewportState = &viewportState,
+				.pRasterizationState = &config_.rasterizer,
+				.pMultisampleState = &config_.multisampling,
+				.pColorBlendState = &colorBlending,
+				.layout = layout_,
+				.renderPass = nullptr
+			},
+			renderingInfo
+		};
+	}
+	
 
 	return { config_.vulkanContext.device(), nullptr,
 		createInfoChain.get<vk::GraphicsPipelineCreateInfo>() };

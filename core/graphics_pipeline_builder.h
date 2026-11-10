@@ -17,6 +17,7 @@ public:
     GraphicsPipelineBuilder& set_fragment_shader_entry_point(std::string fragment_shader_entry_point);
     GraphicsPipelineBuilder& set_hull_shader_entry_point(std::string hull_shader_entry_point);
     GraphicsPipelineBuilder& set_domain_shader_entry_point(std::string domain_shader_entry_point);
+	GraphicsPipelineBuilder& set_tessellation(vk::PipelineTessellationStateCreateInfo tessellation);
     GraphicsPipelineBuilder& set_scissor(vk::Rect2D scissor);
     GraphicsPipelineBuilder& set_rasterizer(vk::PipelineRasterizationStateCreateInfo rasterizer);
     GraphicsPipelineBuilder& set_multisampling(vk::PipelineMultisampleStateCreateInfo multisampling);

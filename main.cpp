@@ -150,9 +150,12 @@ private:
 		swapchain_ = std::make_unique<Swapchain>(vulkanContext_, window_, surface_);
 		createDescriptorResources();
 		graphicsPipeline_ = std::make_unique<GraphicsPipeline>(
-			GraphicsPipelineBuilder(vulkanContext_, *swapchain_, descriptorResources_->layout())
+			configureSwapchainPipeline()
 				.set_vertex_binding(Vertex::getBindingDescription())
 				.set_vertex_attributes(Vertex::getAttributeDescriptions())
+				.set_push_constant_ranges({})
+				.set_topology(vk::PrimitiveTopology::eTriangleList)
+				.set_vertex_shader_entry_point("vertMain")
 				.build());
 		createCommandPool();
 		createVertexBuffer();
@@ -166,6 +169,39 @@ private:
 				axisPipeline_->recreate();
 			});
 		set_framebuffer_resize_callback();
+	}
+
+	GraphicsPipelineBuilder configureSwapchainPipeline() const
+	{
+		GraphicsPipelineBuilder builder(vulkanContext_, *swapchain_, descriptorResources_->layout());
+		builder.set_shader_code_path("assets/spir-v/shader.spv")
+			.set_fragment_shader_entry_point("fragMain")
+			.set_rasterizer({
+				.depthClampEnable = vk::False,
+				.rasterizerDiscardEnable = vk::False,
+				.polygonMode = vk::PolygonMode::eFill,
+				.cullMode = vk::CullModeFlagBits::eBack,
+				.frontFace = vk::FrontFace::eCounterClockwise,
+				.depthBiasEnable = vk::False,
+				.lineWidth = 1.0f
+			})
+			.set_multisampling({
+				.rasterizationSamples = vk::SampleCountFlagBits::e1,
+				.sampleShadingEnable = vk::False
+			})
+			.set_color_blend_attachment({
+				.blendEnable = vk::False,
+				.colorWriteMask = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG |
+					vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA
+			})
+			.set_color_blending({
+				.logicOpEnable = vk::False,
+				.logicOp = vk::LogicOp::eCopy,
+				.attachmentCount = 1
+			})
+			.set_rendering_info({.colorAttachmentCount = 1});
+		// Pipeline creation reads the current swapchain format and uses its full extent for the scissor.
+		return builder;
 	}
 
 	void createDescriptorResources()
@@ -234,7 +270,7 @@ private:
 	void createAxisResources()
 	{
 		axisPipeline_ = std::make_unique<GraphicsPipeline>(
-			GraphicsPipelineBuilder(vulkanContext_, *swapchain_, descriptorResources_->layout())
+			configureSwapchainPipeline()
 				.set_vertex_binding(AxisVertex::getBindingDescription())
 				.set_vertex_attributes(AxisVertex::getAttributeDescriptions())
 				.set_topology(vk::PrimitiveTopology::eLineList)

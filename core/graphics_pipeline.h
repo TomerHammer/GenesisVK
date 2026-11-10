@@ -24,6 +24,7 @@ struct GraphicsPipelineConfiguration
 	std::string fragment_shader_entry_point;
 	std::string hull_shader_entry_point{};
 	std::string domain_shader_entry_point{};
+	vk::PipelineTessellationStateCreateInfo tessellation{};
 	std::optional<vk::Rect2D> scissor;
 	// Data referenced by Vulkan state pointers must outlive the pipeline and its recreations.
 	vk::PipelineRasterizationStateCreateInfo rasterizer{};
