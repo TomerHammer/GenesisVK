@@ -149,13 +149,18 @@ private:
 		createLogicalDevice();
 		swapchain_ = std::make_unique<Swapchain>(vulkanContext_, window_, surface_);
 		createDescriptorResources();
-		graphicsPipeline_ = std::make_unique<GraphicsPipeline>(
+		surfacePipeline_ = std::make_unique<GraphicsPipeline>(
 			configureSwapchainPipeline()
 				.set_vertex_binding(Vertex::getBindingDescription())
 				.set_vertex_attributes(Vertex::getAttributeDescriptions())
 				.set_push_constant_ranges({})
-				.set_topology(vk::PrimitiveTopology::eTriangleList)
+				.set_topology(vk::PrimitiveTopology::ePatchList)
 				.set_vertex_shader_entry_point("vertMain")
+				.set_hull_shader_entry_point("hullMain")
+				.set_domain_shader_entry_point("domainMain")
+				.set_tessellation({
+					.patchControlPoints = 4
+				})
 				.build());
 		createCommandPool();
 		createVertexBuffer();
@@ -165,7 +170,7 @@ private:
 		writeUniformBufferDescriptors();
 		renderer_ = std::make_unique<Renderer>(vulkanContext_, *swapchain_, [this]()
 			{
-				graphicsPipeline_->recreate();
+				surfacePipeline_->recreate();
 				axisPipeline_->recreate();
 			});
 		set_framebuffer_resize_callback();
@@ -287,10 +292,10 @@ private:
 
 	void recordScene(vk::raii::CommandBuffer& commandBuffer, uint32_t frameIndex)
 	{
-		commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, graphicsPipeline_->handle());
+		commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics,surfacePipeline_->handle());
 		commandBuffer.bindVertexBuffers(0, *vertexBuffer_.handle(), {0});
 		commandBuffer.bindIndexBuffer(*indexBuffer_.handle(), 0, vk::IndexType::eUint16);
-		commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, graphicsPipeline_->layout(), 0,
+		commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics,surfacePipeline_->layout(), 0,
 			*descriptorResources_->set(frameIndex), nullptr);
 		commandBuffer.drawIndexed(static_cast<uint32_t>(indices.size()), 1, 0, 0, 0);
 
@@ -387,7 +392,7 @@ private:
 	std::vector<void*> uniformBuffersMapped_;
 
 	std::unique_ptr<DescriptorSetManager> descriptorResources_;
-	std::unique_ptr<GraphicsPipeline> graphicsPipeline_;
+	std::unique_ptr<GraphicsPipeline> surfacePipeline_;
 	std::unique_ptr<GraphicsPipeline> axisPipeline_;
 	std::unique_ptr<Renderer> renderer_;
 };
