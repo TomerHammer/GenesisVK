@@ -14,7 +14,7 @@ struct GraphicsPipelineConfiguration
 {
 	VulkanContext const& vulkanContext;
 	Swapchain const& swapchain;
-	vk::raii::DescriptorSetLayout const& descriptorSetLayout;
+	vk::DescriptorSetLayout descriptorSetLayout{};
 	vk::VertexInputBindingDescription vertexBinding;
 	std::vector<vk::VertexInputAttributeDescription> vertexAttributes;
 	std::vector<vk::PushConstantRange> pushConstantRanges;

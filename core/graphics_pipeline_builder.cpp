@@ -4,7 +4,8 @@
 
 #include <utility>
 
-GraphicsPipelineBuilder::GraphicsPipelineBuilder(VulkanContext const& vulkanContext, Swapchain const& swapchain, vk::raii::DescriptorSetLayout const& descriptorSetLayout)
+GraphicsPipelineBuilder::GraphicsPipelineBuilder(VulkanContext const& vulkanContext, Swapchain const& swapchain,
+	vk::DescriptorSetLayout descriptorSetLayout)
 	: config_{
 		.vulkanContext = vulkanContext,
 		.swapchain = swapchain,

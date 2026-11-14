@@ -32,8 +32,8 @@ vk::raii::PipelineLayout const& GraphicsPipeline::layout() const
 vk::raii::PipelineLayout GraphicsPipeline::create_pipeline_layout() const
 {
 	const vk::PipelineLayoutCreateInfo layoutInfo{
-		.setLayoutCount = 1,
-		.pSetLayouts = &*config_.descriptorSetLayout,
+		.setLayoutCount = config_.descriptorSetLayout ? 1u : 0u,
+		.pSetLayouts = config_.descriptorSetLayout ? &config_.descriptorSetLayout : nullptr,
 		.pushConstantRangeCount = static_cast<uint32_t>(config_.pushConstantRanges.size()),
 		.pPushConstantRanges = config_.pushConstantRanges.data()
 	};

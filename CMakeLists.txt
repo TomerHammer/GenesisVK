@@ -111,7 +111,7 @@ function(compile_slang_shader)
 	message(STATUS "Shader compilation enabled for ${SHADER_TARGET}: ${SHADER_SHADER_FILE} -> ${SHADER_OUTPUT}")
 endfunction()
 
-add_executable(${PROJECT_NAME} main.cpp)
+add_executable(${PROJECT_NAME} main.cpp terrain.cpp)
 
 add_subdirectory(external/glfw)
 add_subdirectory(external/glm)

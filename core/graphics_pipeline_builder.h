@@ -4,7 +4,8 @@
 class GraphicsPipelineBuilder
 {
 public:
-    GraphicsPipelineBuilder(VulkanContext const& vulkanContext, Swapchain const& swapchain, vk::raii::DescriptorSetLayout const& descriptorSetLayout);
+    GraphicsPipelineBuilder(VulkanContext const& vulkanContext, Swapchain const& swapchain,
+        vk::DescriptorSetLayout descriptorSetLayout = {});
     ~GraphicsPipelineBuilder();
     
     
