@@ -39,7 +39,7 @@ private:
 		createInstance();
 		createSurface();
 		pickPhysicalDevice();
-		printPhysicalDeviceProperties();
+		vulkanContext_.print_physical_device_properties();
 		createLogicalDevice();
 		swapchain_ = std::make_unique<Swapchain>(vulkanContext_, window_, surface_);
 		createCommandPool();
@@ -80,16 +80,6 @@ private:
 		vulkanContext_.createCommandPool();
 	}
 
-	void printPhysicalDeviceProperties()
-	{
-		std::cout << "Physical Device Properties:" << "\n";
-		vk::PhysicalDeviceProperties properties = vulkanContext_.physical_device().getProperties();
-		std::cout << "\t API Version: " << properties.apiVersion << "\n";
-		std::cout << "\t Driver Version: " << properties.driverVersion << "\n";
-		std::cout << "\t Vendor ID: " << properties.vendorID << "\n";
-		std::cout << "\t Device ID: " << properties.deviceID << "\n";
-		std::cout << "\t Device Name: " << properties.deviceName << "\n";
-	}
 
 	void createSurface()
 	{

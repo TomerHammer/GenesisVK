@@ -314,3 +314,13 @@ vk::Format VulkanContext::find_format(const std::vector<vk::Format>& formats, vk
 	}
 	throw std::runtime_error("Failed to find suitable Vulkan format");
 }
+void VulkanContext::print_physical_device_properties() const
+{
+	std::cout << "Physical Device Properties:" << "\n";
+	vk::PhysicalDeviceProperties properties = physicalDevice_.getProperties();
+	std::cout << "\t API Version: " << properties.apiVersion << "\n";
+	std::cout << "\t Driver Version: " << properties.driverVersion << "\n";
+	std::cout << "\t Vendor ID: " << properties.vendorID << "\n";
+	std::cout << "\t Device ID: " << properties.deviceID << "\n";
+	std::cout << "\t Device Name: " << properties.deviceName << "\n";
+}

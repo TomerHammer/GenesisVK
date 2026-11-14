@@ -27,7 +27,7 @@ public:
 	[[nodiscard]] uint32_t graphics_queue_family_index() const;
 	[[nodiscard]] vk::raii::CommandPool const& command_pool() const;
 	[[nodiscard]] vk::Format find_format(const std::vector<vk::Format>& formats, vk::FormatFeatureFlags features) const;
-
+	void print_physical_device_properties() const;
 private:
 	bool isDeviceSuitable(vk::raii::PhysicalDevice const& physicalDevice, vk::raii::SurfaceKHR const& surface) const;
 	void checkSupportedValidationLayers(std::vector<const char*> requiredLayers) const;
