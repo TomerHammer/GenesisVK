@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include <glm/glm.hpp>
@@ -18,6 +19,7 @@ public:
 
 	void record(vk::raii::CommandBuffer const& commandBuffer, FrameData const& frame) override;
 	void recreate_pipeline() override;
+	void toggle_wireframe();
 
 private:
 	struct FrameUniform
@@ -30,4 +32,6 @@ private:
 	std::vector<FrameUniform> frameUniforms_;
 	DescriptorSetManager descriptors_;
 	GraphicsPipeline pipeline_;
+	std::optional<GraphicsPipeline> wireframePipeline_;
+	bool wireframeEnabled_ = false;
 };

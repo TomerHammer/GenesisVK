@@ -97,7 +97,10 @@ void VulkanContext::createLogicalDevice(vk::raii::SurfaceKHR const& surface)
 		vk::PhysicalDeviceVulkan11Features,
 		vk::PhysicalDeviceVulkan13Features,
 		vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT> featureChain{
-		{ .features{.tessellationShader = VK_TRUE} },
+		{ .features{
+			.tessellationShader = VK_TRUE,
+			.fillModeNonSolid = physicalDevice_.getFeatures().fillModeNonSolid
+		} },
 		{ .shaderDrawParameters = VK_TRUE },
 		{ .synchronization2 = VK_TRUE, .dynamicRendering = VK_TRUE },
 		{ .extendedDynamicState = VK_TRUE }

@@ -51,8 +51,10 @@ private:
 				}
 			});
 		const auto depthFormat = renderer_->depth_format();
-		modules_.push_back(std::make_unique<Terrain>(vulkanContext_, *swapchain_,
-			Renderer::MAX_FRAMES_IN_FLIGHT, depthFormat));
+		auto terrain = std::make_unique<Terrain>(vulkanContext_, *swapchain_,
+			Renderer::MAX_FRAMES_IN_FLIGHT, depthFormat);
+		terrain_ = terrain.get();
+		modules_.push_back(std::move(terrain));
 		// Axes are an overlay and draw after the scene.
 		modules_.push_back(std::make_unique<Axes>(vulkanContext_, *swapchain_, depthFormat));
 		set_framebuffer_resize_callback();
@@ -105,9 +107,16 @@ private:
 	void mainLoop()
 	{
 		auto previousFrameTime = std::chrono::steady_clock::now();
+		bool wireframeKeyWasDown = false;
 		while (!window_.should_close())
 		{
 			Window::sync();
+			const bool wireframeKeyDown = window_.is_key_pressed(GLFW_KEY_F);
+			if (wireframeKeyDown && !wireframeKeyWasDown)
+			{
+				terrain_->toggle_wireframe();
+			}
+			wireframeKeyWasDown = wireframeKeyDown;
 			const auto currentFrameTime = std::chrono::steady_clock::now();
 			const float deltaSeconds = std::min(std::chrono::duration<float>(currentFrameTime - previousFrameTime).count(), 0.1f);
 			previousFrameTime = currentFrameTime;
@@ -136,6 +145,7 @@ private:
 	std::unique_ptr<Swapchain> swapchain_;
 
 	std::vector<std::unique_ptr<IModule>> modules_;
+	Terrain* terrain_ = nullptr; // Owned by modules_.
 	std::unique_ptr<Renderer> renderer_;
 };
 int main()

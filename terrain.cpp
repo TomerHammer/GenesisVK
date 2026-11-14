@@ -66,7 +66,7 @@ struct UniformBufferObject
 };
 
 GraphicsPipeline create_terrain_pipeline(VulkanContext const& vulkanContext, Swapchain const& swapchain,
-	vk::DescriptorSetLayout descriptorLayout, vk::Format depthFormat)
+	vk::DescriptorSetLayout descriptorLayout, vk::Format depthFormat, vk::PolygonMode polygonMode)
 {
 	GraphicsPipelineBuilder builder(vulkanContext, swapchain, descriptorLayout);
 	return builder
@@ -83,7 +83,7 @@ GraphicsPipeline create_terrain_pipeline(VulkanContext const& vulkanContext, Swa
 			{.location = 1, .binding = 0, .format = vk::Format::eR32G32B32Sfloat, .offset = offsetof(Vertex, color)}
 		})
 		.set_rasterizer({
-			.polygonMode = vk::PolygonMode::eFill,
+			.polygonMode = polygonMode,
 			.cullMode = vk::CullModeFlagBits::eBack,
 			.frontFace = vk::FrontFace::eCounterClockwise,
 			.lineWidth = 1.0f
@@ -111,8 +111,15 @@ Terrain::Terrain(VulkanContext const& vulkanContext, Swapchain const& swapchain,
 		  {{.binding = uniformBinding, .descriptorType = vk::DescriptorType::eUniformBuffer, .descriptorCount = 1,
 			  .stageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eTessellationEvaluation}},
 		  {{.type = vk::DescriptorType::eUniformBuffer, .descriptorCount = framesInFlight}}, framesInFlight),
-	  pipeline_(create_terrain_pipeline(vulkanContext, swapchain, *descriptors_.layout(), depthFormat))
+	  pipeline_(create_terrain_pipeline(vulkanContext, swapchain, *descriptors_.layout(), depthFormat,
+		  vk::PolygonMode::eFill))
 {
+	if (vulkanContext.physical_device().getFeatures().fillModeNonSolid)
+	{
+		wireframePipeline_.emplace(create_terrain_pipeline(vulkanContext, swapchain, *descriptors_.layout(),
+			depthFormat, vk::PolygonMode::eLine));
+	}
+
 	frameUniforms_.reserve(framesInFlight);
 	for (uint32_t i = 0; i < framesInFlight; ++i)
 	{
@@ -136,9 +143,10 @@ void Terrain::record(vk::raii::CommandBuffer const& commandBuffer, FrameData con
 	};
 	std::memcpy(frameUniforms_.at(frame.frameIndex).mapped, &ubo, sizeof(ubo));
 
-	commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline_.handle());
+	const auto& pipeline = wireframeEnabled_ ? *wireframePipeline_ : pipeline_;
+	commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline.handle());
 	commandBuffer.bindVertexBuffers(0, *vertexBuffer_.handle(), {0});
-	commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipeline_.layout(), 0,
+	commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipeline.layout(), 0,
 		*descriptors_.set(frame.frameIndex), nullptr);
 	commandBuffer.draw(chunkVertexCount, 1, 0, 0);
 }
@@ -146,4 +154,16 @@ void Terrain::record(vk::raii::CommandBuffer const& commandBuffer, FrameData con
 void Terrain::recreate_pipeline()
 {
 	pipeline_.recreate();
+	if (wireframePipeline_)
+	{
+		wireframePipeline_->recreate();
+	}
+}
+
+void Terrain::toggle_wireframe()
+{
+	if (wireframePipeline_)
+	{
+		wireframeEnabled_ = !wireframeEnabled_;
+	}
 }
