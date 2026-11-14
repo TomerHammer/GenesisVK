@@ -48,12 +48,12 @@ struct TessFactors {
 TessFactors constants(InputPatch<ControlPoint, 4> patch) {
 	TessFactors factors;
 	// Set the tessellation factors for the outer edges and inner area of the patch.
-	factors.outer[0] = 256.0f; // Edge 0
-	factors.outer[1] = 256.0f; // Edge 1
-	factors.outer[2] = 256.0f; // Edge 2
-	factors.outer[3] = 256.0f; // Edge 3
-	factors.inner[0] = 256.0f; // Inner factor 0
-	factors.inner[1] = 256.0f; // Inner factor 1
+	factors.outer[0] = 64.0f; // Edge 0
+	factors.outer[1] = 64.0f; // Edge 1
+	factors.outer[2] = 64.0f; // Edge 2
+	factors.outer[3] = 64.0f; // Edge 3
+	factors.inner[0] = 64.0f; // Inner factor 0
+	factors.inner[1] = 64.0f; // Inner factor 1
 	return factors;
 }
 

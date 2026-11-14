@@ -27,7 +27,6 @@ private:
 	};
 
 	Buffer vertexBuffer_;
-	Buffer indexBuffer_;
 	std::vector<FrameUniform> frameUniforms_;
 	DescriptorSetManager descriptors_;
 	GraphicsPipeline pipeline_;

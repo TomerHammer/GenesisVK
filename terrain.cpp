@@ -8,8 +8,6 @@
 #include <cstring>
 #include <utility>
 
-#include <glm/gtc/matrix_transform.hpp>
-
 #include "buffer_uploader.h"
 #include "graphics_pipeline_builder.h"
 #include "vulkan_context.h"
@@ -22,14 +20,43 @@ struct Vertex
 	glm::vec3 color;
 };
 
-constexpr std::array<Vertex, 4> vertices{{
-	{{1.0f, -1.0f}, {0.0f, 1.0f, 0.2f}},
-	{{1.0f, 1.0f}, {0.0f, 1.0f, 0.2f}},
-	{{-1.0f, 1.0f}, {0.0f, 1.0f, 0.2f}},
-	{{-1.0f, -1.0f}, {0.0f, 1.0f, 0.2f}}
-}};
-constexpr std::array<uint16_t, 4> indices{0, 1, 2, 3};
+struct TerrainChunk
+{
+	float sideLength;
+	uint32_t patchesPerSide;
+};
+
+constexpr TerrainChunk chunk{64.0f, 8};
+constexpr uint32_t patchControlPoints = 4;
+constexpr uint32_t chunkVertexCount = chunk.patchesPerSide * chunk.patchesPerSide * patchControlPoints;
 constexpr uint32_t uniformBinding = 0;
+
+Buffer upload_chunk_mesh(VulkanContext const& vulkanContext)
+{
+	std::array<Vertex, chunkVertexCount> vertices{};
+	constexpr float patchSide = chunk.sideLength / chunk.patchesPerSide;
+	constexpr float minXY = -chunk.sideLength / 2.0f;
+	const glm::vec3 color{0.0f, 1.0f, 0.2f};
+	size_t vertexIndex = 0;
+	for (uint32_t y = 0; y < chunk.patchesPerSide; ++y)
+	{
+		for (uint32_t x = 0; x < chunk.patchesPerSide; ++x)
+		{
+			const float left = minXY + x * patchSide;
+			const float right = minXY + (x + 1) * patchSide;
+			const float bottom = minXY + y * patchSide;
+			const float top = minXY + (y + 1) * patchSide;
+			// Preserve the control-point order expected by domainMain.
+			vertices[vertexIndex++] = {{right, bottom}, color};
+			vertices[vertexIndex++] = {{right, top}, color};
+			vertices[vertexIndex++] = {{left, top}, color};
+			vertices[vertexIndex++] = {{left, bottom}, color};
+		}
+	}
+
+	return BufferUploader::upload(vulkanContext, vertices.data(), sizeof(vertices),
+		vk::BufferUsageFlagBits::eVertexBuffer);
+}
 
 struct UniformBufferObject
 {
@@ -49,7 +76,7 @@ GraphicsPipeline create_terrain_pipeline(VulkanContext const& vulkanContext, Swa
 		.set_domain_shader_entry_point("domainMain")
 		.set_fragment_shader_entry_point("fragMain")
 		.set_topology(vk::PrimitiveTopology::ePatchList)
-		.set_tessellation({.patchControlPoints = 4})
+		.set_tessellation({.patchControlPoints = patchControlPoints})
 		.set_vertex_binding({.binding = 0, .stride = sizeof(Vertex), .inputRate = vk::VertexInputRate::eVertex})
 		.set_vertex_attributes({
 			{.location = 0, .binding = 0, .format = vk::Format::eR32G32Sfloat, .offset = offsetof(Vertex, pos)},
@@ -79,10 +106,7 @@ GraphicsPipeline create_terrain_pipeline(VulkanContext const& vulkanContext, Swa
 
 Terrain::Terrain(VulkanContext const& vulkanContext, Swapchain const& swapchain,
 	uint32_t framesInFlight, vk::Format depthFormat)
-	: vertexBuffer_(BufferUploader::upload(vulkanContext, vertices.data(), sizeof(Vertex) * vertices.size(),
-		  vk::BufferUsageFlagBits::eVertexBuffer)),
-	  indexBuffer_(BufferUploader::upload(vulkanContext, indices.data(), sizeof(uint16_t) * indices.size(),
-		  vk::BufferUsageFlagBits::eIndexBuffer)),
+	: vertexBuffer_(upload_chunk_mesh(vulkanContext)),
 	  descriptors_(vulkanContext,
 		  {{.binding = uniformBinding, .descriptorType = vk::DescriptorType::eUniformBuffer, .descriptorCount = 1,
 			  .stageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eTessellationEvaluation}},
@@ -106,7 +130,7 @@ Terrain::Terrain(VulkanContext const& vulkanContext, Swapchain const& swapchain,
 void Terrain::record(vk::raii::CommandBuffer const& commandBuffer, FrameData const& frame)
 {
 	const UniformBufferObject ubo{
-		glm::scale(glm::mat4(1.0f), glm::vec3(256.0f)),
+		glm::mat4(1.0f),
 		frame.view,
 		frame.projection
 	};
@@ -114,10 +138,9 @@ void Terrain::record(vk::raii::CommandBuffer const& commandBuffer, FrameData con
 
 	commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline_.handle());
 	commandBuffer.bindVertexBuffers(0, *vertexBuffer_.handle(), {0});
-	commandBuffer.bindIndexBuffer(*indexBuffer_.handle(), 0, vk::IndexType::eUint16);
 	commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipeline_.layout(), 0,
 		*descriptors_.set(frame.frameIndex), nullptr);
-	commandBuffer.drawIndexed(static_cast<uint32_t>(indices.size()), 1, 0, 0, 0);
+	commandBuffer.draw(chunkVertexCount, 1, 0, 0);
 }
 
 void Terrain::recreate_pipeline()
