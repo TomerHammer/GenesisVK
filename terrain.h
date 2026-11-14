@@ -13,7 +13,8 @@
 class Terrain final : public IModule
 {
 public:
-	Terrain(VulkanContext const& vulkanContext, Swapchain const& swapchain, uint32_t framesInFlight);
+	Terrain(VulkanContext const& vulkanContext, Swapchain const& swapchain,
+		uint32_t framesInFlight, vk::Format depthFormat);
 
 	void record(vk::raii::CommandBuffer const& commandBuffer, FrameData const& frame) override;
 	void recreate_pipeline() override;

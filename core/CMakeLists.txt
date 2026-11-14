@@ -14,6 +14,7 @@ add_library(core STATIC
 	vulkan_context.cpp
 	swapchain.cpp
 	renderer.cpp
+	depth_attachment.cpp
 	buffer.cpp
 	buffer_uploader.cpp
 	descriptor_set_manager.cpp

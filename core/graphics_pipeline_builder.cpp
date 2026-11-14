@@ -99,6 +99,12 @@ GraphicsPipelineBuilder& GraphicsPipelineBuilder::set_multisampling(vk::Pipeline
 	return *this;
 }
 
+GraphicsPipelineBuilder& GraphicsPipelineBuilder::set_depth_stencil(vk::PipelineDepthStencilStateCreateInfo depthStencil)
+{
+	config_.depthStencil = depthStencil;
+	return *this;
+}
+
 GraphicsPipelineBuilder& GraphicsPipelineBuilder::set_color_blend_attachment(vk::PipelineColorBlendAttachmentState colorBlendAttachment)
 {
 	config_.colorBlendAttachment = colorBlendAttachment;

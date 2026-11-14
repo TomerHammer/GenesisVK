@@ -29,6 +29,7 @@ struct GraphicsPipelineConfiguration
 	// Data referenced by Vulkan state pointers must outlive the pipeline and its recreations.
 	vk::PipelineRasterizationStateCreateInfo rasterizer{};
 	vk::PipelineMultisampleStateCreateInfo multisampling{};
+	vk::PipelineDepthStencilStateCreateInfo depthStencil{};
 	vk::PipelineColorBlendAttachmentState colorBlendAttachment{};
 	vk::PipelineColorBlendStateCreateInfo colorBlending{};
 	vk::PipelineRenderingCreateInfo renderingInfo{};

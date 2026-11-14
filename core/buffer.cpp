@@ -1,6 +1,7 @@
 #define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 
 #include "buffer.h"
+#include "vulkan_context.h"
 
 #include <stdexcept>
 #include <utility>
@@ -55,19 +56,4 @@ void* Buffer::map(vk::DeviceSize offset, vk::DeviceSize size)
 void Buffer::unmap()
 {
 	memory_.unmapMemory();
-}
-
-uint32_t Buffer::find_memory_type(vk::raii::PhysicalDevice const& physicalDevice,
-	uint32_t typeFilter, vk::MemoryPropertyFlags properties)
-{
-	const auto memoryProperties = physicalDevice.getMemoryProperties();
-	for (uint32_t i = 0; i < memoryProperties.memoryTypeCount; ++i)
-	{
-		if ((typeFilter & (1u << i)) &&
-			(memoryProperties.memoryTypes[i].propertyFlags & properties) == properties)
-		{
-			return i;
-		}
-	}
-	throw std::runtime_error("Failed to find suitable memory type for buffer");
 }

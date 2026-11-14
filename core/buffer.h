@@ -22,9 +22,6 @@ public:
 	void unmap();
 
 private:
-	static uint32_t find_memory_type(vk::raii::PhysicalDevice const& physicalDevice,
-		uint32_t typeFilter, vk::MemoryPropertyFlags properties);
-
 	// Declaration order is intentional: members are destroyed in reverse order,
 	// so the buffer is destroyed before the memory it uses.
 	vk::raii::DeviceMemory memory_ = nullptr;

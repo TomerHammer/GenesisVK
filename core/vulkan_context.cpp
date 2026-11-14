@@ -286,3 +286,31 @@ vk::raii::CommandPool const& VulkanContext::command_pool() const
 {
 	return commandPool_;
 }
+
+uint32_t find_memory_type(vk::raii::PhysicalDevice const& physicalDevice,
+	uint32_t typeFilter, vk::MemoryPropertyFlags properties)
+{
+	const auto memoryProperties = physicalDevice.getMemoryProperties();
+	for (uint32_t i = 0; i < memoryProperties.memoryTypeCount; ++i)
+	{
+		if ((typeFilter & (1u << i)) &&
+			(memoryProperties.memoryTypes[i].propertyFlags & properties) == properties)
+		{
+			return i;
+		}
+	}
+	throw std::runtime_error("Failed to find suitable Vulkan memory type");
+}
+
+vk::Format VulkanContext::find_format(const std::vector<vk::Format>& formats, vk::FormatFeatureFlags features) const
+{
+	for (const auto& format : formats)
+	{
+		const auto properties = physicalDevice_.getFormatProperties(format);
+		if ((properties.optimalTilingFeatures & features) == features)
+		{
+			return format;
+		}
+	}
+	throw std::runtime_error("Failed to find suitable Vulkan format");
+}

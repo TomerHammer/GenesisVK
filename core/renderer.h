@@ -6,6 +6,8 @@
 
 #include <vulkan/vulkan_raii.hpp>
 
+#include "depth_attachment.h"
+
 class Swapchain;
 class VulkanContext;
 
@@ -20,6 +22,7 @@ public:
 	using SwapchainRecreatedCallback = std::function<void()>;
 
 	Renderer(VulkanContext const& vulkanContext, Swapchain& swapchain, SwapchainRecreatedCallback onSwapchainRecreated);
+	[[nodiscard]] vk::Format depth_format() const { return depthFormat_; }
 
 	// main rendering function:
 	// 1. Wait for the fence of the current frame to ensure the GPU has finished rendering the previous frame.
@@ -40,9 +43,10 @@ private:
 
 	// create 2 types of semaphores and a single type of fence 
 	void create_sync_objects();
+	void create_depth_attachments();
 
 	// checks if the swapchain need to be recreated.
-	// 1. If so, it recreates the swapchain and the renderFinishedSemaphores_ vector to match the new image count.
+	// 1. Recreates the swapchain, per-image semaphores, and per-frame depth attachments.
 	// 2. If the onSwapchainRecreated_ callback is set, it calls it after recreating the swapchain.
 	// 3. It resets the framebufferResized_ flag to false.
 	void recreate_swapchain();
@@ -59,6 +63,8 @@ private:
 	VulkanContext const& vulkanContext_;
 	Swapchain& swapchain_;
 	SwapchainRecreatedCallback onSwapchainRecreated_;
+	vk::Format depthFormat_;
+	std::vector<DepthAttachment> depthAttachments_;
 	std::vector<vk::raii::CommandBuffer> commandBuffers_;
 	std::vector<vk::raii::Semaphore> imageAvailableSemaphores_;
 	std::vector<vk::raii::Semaphore> renderFinishedSemaphores_;

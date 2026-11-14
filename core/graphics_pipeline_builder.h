@@ -22,6 +22,7 @@ public:
     GraphicsPipelineBuilder& set_scissor(vk::Rect2D scissor);
     GraphicsPipelineBuilder& set_rasterizer(vk::PipelineRasterizationStateCreateInfo rasterizer);
     GraphicsPipelineBuilder& set_multisampling(vk::PipelineMultisampleStateCreateInfo multisampling);
+    GraphicsPipelineBuilder& set_depth_stencil(vk::PipelineDepthStencilStateCreateInfo depthStencil);
     GraphicsPipelineBuilder& set_color_blend_attachment(vk::PipelineColorBlendAttachmentState colorBlendAttachment);
     GraphicsPipelineBuilder& set_color_blending(vk::PipelineColorBlendStateCreateInfo colorBlending);
     GraphicsPipelineBuilder& set_rendering_info(vk::PipelineRenderingCreateInfo renderingInfo);

@@ -145,6 +145,7 @@ vk::raii::Pipeline GraphicsPipeline::create_graphics_pipeline() const
 			   .pViewportState = &viewportState,
 			   .pRasterizationState = &config_.rasterizer,
 			   .pMultisampleState = &config_.multisampling,
+			   .pDepthStencilState = &config_.depthStencil,
 			   .pColorBlendState = &colorBlending,
 			   .layout = layout_,
 			   .renderPass = nullptr
@@ -163,6 +164,7 @@ vk::raii::Pipeline GraphicsPipeline::create_graphics_pipeline() const
 				.pViewportState = &viewportState,
 				.pRasterizationState = &config_.rasterizer,
 				.pMultisampleState = &config_.multisampling,
+				.pDepthStencilState = &config_.depthStencil,
 				.pColorBlendState = &colorBlending,
 				.layout = layout_,
 				.renderPass = nullptr

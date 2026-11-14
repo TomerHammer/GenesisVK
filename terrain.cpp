@@ -39,7 +39,7 @@ struct UniformBufferObject
 };
 
 GraphicsPipeline create_terrain_pipeline(VulkanContext const& vulkanContext, Swapchain const& swapchain,
-	vk::DescriptorSetLayout descriptorLayout)
+	vk::DescriptorSetLayout descriptorLayout, vk::Format depthFormat)
 {
 	GraphicsPipelineBuilder builder(vulkanContext, swapchain, descriptorLayout);
 	return builder
@@ -62,17 +62,23 @@ GraphicsPipeline create_terrain_pipeline(VulkanContext const& vulkanContext, Swa
 			.lineWidth = 1.0f
 		})
 		.set_multisampling({.rasterizationSamples = vk::SampleCountFlagBits::e1})
+		.set_depth_stencil({
+			.depthTestEnable = vk::True,
+			.depthWriteEnable = vk::True,
+			.depthCompareOp = vk::CompareOp::eLess
+		})
 		.set_color_blend_attachment({
 			.colorWriteMask = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG |
 				vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA
 		})
 		.set_color_blending({.logicOp = vk::LogicOp::eCopy, .attachmentCount = 1})
-		.set_rendering_info({.colorAttachmentCount = 1})
+		.set_rendering_info({.colorAttachmentCount = 1, .depthAttachmentFormat = depthFormat})
 		.build();
 }
 }
 
-Terrain::Terrain(VulkanContext const& vulkanContext, Swapchain const& swapchain, uint32_t framesInFlight)
+Terrain::Terrain(VulkanContext const& vulkanContext, Swapchain const& swapchain,
+	uint32_t framesInFlight, vk::Format depthFormat)
 	: vertexBuffer_(BufferUploader::upload(vulkanContext, vertices.data(), sizeof(Vertex) * vertices.size(),
 		  vk::BufferUsageFlagBits::eVertexBuffer)),
 	  indexBuffer_(BufferUploader::upload(vulkanContext, indices.data(), sizeof(uint16_t) * indices.size(),
@@ -81,7 +87,7 @@ Terrain::Terrain(VulkanContext const& vulkanContext, Swapchain const& swapchain,
 		  {{.binding = uniformBinding, .descriptorType = vk::DescriptorType::eUniformBuffer, .descriptorCount = 1,
 			  .stageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eTessellationEvaluation}},
 		  {{.type = vk::DescriptorType::eUniformBuffer, .descriptorCount = framesInFlight}}, framesInFlight),
-	  pipeline_(create_terrain_pipeline(vulkanContext, swapchain, *descriptors_.layout()))
+	  pipeline_(create_terrain_pipeline(vulkanContext, swapchain, *descriptors_.layout(), depthFormat))
 {
 	frameUniforms_.reserve(framesInFlight);
 	for (uint32_t i = 0; i < framesInFlight; ++i)

@@ -52,7 +52,8 @@ static_assert(offsetof(OverlayPushConstants, worldZInCameraSpace) == 32);
 static_assert(offsetof(OverlayPushConstants, framebufferWidth) == 48);
 static_assert(sizeof(OverlayPushConstants) == 56);
 
-GraphicsPipeline create_axes_pipeline(VulkanContext const& vulkanContext, Swapchain const& swapchain)
+GraphicsPipeline create_axes_pipeline(VulkanContext const& vulkanContext, Swapchain const& swapchain,
+	vk::Format depthFormat)
 {
 	GraphicsPipelineBuilder builder(vulkanContext, swapchain);
 	return builder
@@ -74,20 +75,21 @@ GraphicsPipeline create_axes_pipeline(VulkanContext const& vulkanContext, Swapch
 			.lineWidth = 1.0f
 		})
 		.set_multisampling({.rasterizationSamples = vk::SampleCountFlagBits::e1})
+		.set_depth_stencil({.depthTestEnable = vk::False, .depthWriteEnable = vk::False})
 		.set_color_blend_attachment({
 			.colorWriteMask = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG |
 				vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA
 		})
 		.set_color_blending({.logicOp = vk::LogicOp::eCopy, .attachmentCount = 1})
-		.set_rendering_info({.colorAttachmentCount = 1})
+		.set_rendering_info({.colorAttachmentCount = 1, .depthAttachmentFormat = depthFormat})
 		.build();
 }
 }
 
-Axes::Axes(VulkanContext const& vulkanContext, Swapchain const& swapchain)
+Axes::Axes(VulkanContext const& vulkanContext, Swapchain const& swapchain, vk::Format depthFormat)
 	: vertexBuffer_(BufferUploader::upload(vulkanContext, axisVertices.data(),
 		  sizeof(AxisVertex) * axisVertices.size(), vk::BufferUsageFlagBits::eVertexBuffer)),
-	  pipeline_(create_axes_pipeline(vulkanContext, swapchain))
+	  pipeline_(create_axes_pipeline(vulkanContext, swapchain, depthFormat))
 {
 }
 

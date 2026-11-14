@@ -7,6 +7,9 @@
 
 class Window;
 
+uint32_t find_memory_type(vk::raii::PhysicalDevice const& physicalDevice,
+	uint32_t typeFilter, vk::MemoryPropertyFlags properties);
+
 class VulkanContext
 {
 public:
@@ -23,6 +26,7 @@ public:
 	[[nodiscard]] vk::raii::Queue const& graphics_queue() const;
 	[[nodiscard]] uint32_t graphics_queue_family_index() const;
 	[[nodiscard]] vk::raii::CommandPool const& command_pool() const;
+	[[nodiscard]] vk::Format find_format(const std::vector<vk::Format>& formats, vk::FormatFeatureFlags features) const;
 
 private:
 	bool isDeviceSuitable(vk::raii::PhysicalDevice const& physicalDevice, vk::raii::SurfaceKHR const& surface) const;

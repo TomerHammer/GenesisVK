@@ -12,10 +12,23 @@
 #include "vulkan_context.h"
 
 Renderer::Renderer(VulkanContext const& vulkanContext, Swapchain& swapchain, SwapchainRecreatedCallback onSwapchainRecreated)
-	: vulkanContext_(vulkanContext), swapchain_(swapchain), onSwapchainRecreated_(std::move(onSwapchainRecreated))
+	: vulkanContext_(vulkanContext), swapchain_(swapchain), onSwapchainRecreated_(std::move(onSwapchainRecreated)),
+	  depthFormat_(DepthAttachment::choose_depth_format(vulkanContext))
 {
 	create_command_buffers();
 	create_sync_objects();
+	create_depth_attachments();
+}
+
+void Renderer::create_depth_attachments()
+{
+	std::vector<DepthAttachment> attachments;
+	attachments.reserve(MAX_FRAMES_IN_FLIGHT);
+	for (uint32_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
+	{
+		attachments.emplace_back(vulkanContext_, swapchain_.extent(), depthFormat_);
+	}
+	depthAttachments_.swap(attachments);
 }
 
 void Renderer::create_command_buffers()
@@ -53,6 +66,7 @@ void Renderer::recreate_swapchain()
 	{
 		return;
 	}
+	create_depth_attachments();
 
 	// These semaphores are indexed by swapchain image, so match them to the new image count.
 	renderFinishedSemaphores_.clear();
@@ -165,6 +179,21 @@ void Renderer::record_command_buffer(uint32_t imageIndex, SceneRecorder const& r
 		vk::AccessFlagBits2::eNone, vk::AccessFlagBits2::eColorAttachmentWrite,
 		vk::PipelineStageFlagBits2::eColorAttachmentOutput, vk::PipelineStageFlagBits2::eColorAttachmentOutput);
 
+	// The frame fence protects reuse. Each rendering scope clears the previous depth contents.
+	const auto& depth = depthAttachments_[frameIndex_];
+	constexpr auto depthLayout = vk::ImageLayout::eDepthStencilAttachmentOptimal;
+	const vk::ImageMemoryBarrier2 depthBarrier{
+		.dstStageMask = vk::PipelineStageFlagBits2::eEarlyFragmentTests | vk::PipelineStageFlagBits2::eLateFragmentTests,
+		.dstAccessMask = vk::AccessFlagBits2::eDepthStencilAttachmentRead | vk::AccessFlagBits2::eDepthStencilAttachmentWrite,
+		.oldLayout = vk::ImageLayout::eUndefined,
+		.newLayout = depthLayout,
+		.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+		.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+		.image = depth.image(),
+		.subresourceRange = {.aspectMask = vk::ImageAspectFlagBits::eDepth, .levelCount = 1, .layerCount = 1}
+	};
+	commandBuffer.pipelineBarrier2(vk::DependencyInfo{.imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &depthBarrier});
+
 	const vk::ClearValue clearColor = vk::ClearColorValue{ 0.1f, 0.1f, 0.1f, 1.0f };
 	const vk::RenderingAttachmentInfo attachmentInfo{
 		.imageView = swapchain_.image_views()[imageIndex],
@@ -173,11 +202,19 @@ void Renderer::record_command_buffer(uint32_t imageIndex, SceneRecorder const& r
 		.storeOp = vk::AttachmentStoreOp::eStore,
 		.clearValue = clearColor
 	};
+	const vk::RenderingAttachmentInfo depthAttachmentInfo{
+		.imageView = depth.view(),
+		.imageLayout = depthLayout,
+		.loadOp = vk::AttachmentLoadOp::eClear,
+		.storeOp = vk::AttachmentStoreOp::eDontCare,
+		.clearValue = vk::ClearDepthStencilValue{1.0f, 0}
+	};
 	const vk::RenderingInfo renderingInfo{
 		.renderArea = vk::Rect2D{ {0, 0}, swapchain_.extent() },
 		.layerCount = 1,
 		.colorAttachmentCount = 1,
-		.pColorAttachments = &attachmentInfo
+		.pColorAttachments = &attachmentInfo,
+		.pDepthAttachment = &depthAttachmentInfo
 	};
 	commandBuffer.beginRendering(renderingInfo);
 	recordScene(commandBuffer, frameIndex_);

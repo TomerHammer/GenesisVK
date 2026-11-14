@@ -43,9 +43,6 @@ private:
 		createLogicalDevice();
 		swapchain_ = std::make_unique<Swapchain>(vulkanContext_, window_, surface_);
 		createCommandPool();
-		modules_.push_back(std::make_unique<Terrain>(vulkanContext_, *swapchain_, Renderer::MAX_FRAMES_IN_FLIGHT));
-		// Axes are an overlay and draw after the scene.
-		modules_.push_back(std::make_unique<Axes>(vulkanContext_, *swapchain_));
 		renderer_ = std::make_unique<Renderer>(vulkanContext_, *swapchain_, [this]()
 			{
 				for (auto const& module : modules_)
@@ -53,6 +50,11 @@ private:
 					module->recreate_pipeline();
 				}
 			});
+		const auto depthFormat = renderer_->depth_format();
+		modules_.push_back(std::make_unique<Terrain>(vulkanContext_, *swapchain_,
+			Renderer::MAX_FRAMES_IN_FLIGHT, depthFormat));
+		// Axes are an overlay and draw after the scene.
+		modules_.push_back(std::make_unique<Axes>(vulkanContext_, *swapchain_, depthFormat));
 		set_framebuffer_resize_callback();
 	}
 
