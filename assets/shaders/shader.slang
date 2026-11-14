@@ -116,6 +116,30 @@ float terrainHeight(float2 worldXY) {
 	return heightScale * (height / totalAmplitude);
 }
 
+float3 terrainColor(float elevation) {
+	const float3 valley = float3(0.035f, 0.10f, 0.045f);
+	const float3 lowland = float3(0.12f, 0.27f, 0.085f);
+	const float3 upland = float3(0.31f, 0.34f, 0.14f);
+	const float3 dryGround = float3(0.41f, 0.29f, 0.17f);
+	const float3 rock = float3(0.44f, 0.42f, 0.39f);
+	const float3 snow = float3(0.92f, 0.95f, 0.97f);
+
+	// Elevation stops are in world units, shared by every terrain patch.
+	if (elevation < -2.0f) {
+		return lerp(valley, lowland, smoothstep(-7.0f, -2.0f, elevation));
+	}
+	if (elevation < 1.0f) {
+		return lerp(lowland, upland, smoothstep(-2.0f, 1.0f, elevation));
+	}
+	if (elevation < 3.5f) {
+		return lerp(upland, dryGround, smoothstep(1.0f, 3.5f, elevation));
+	}
+	if (elevation < 6.0f) {
+		return lerp(dryGround, rock, smoothstep(3.5f, 6.0f, elevation));
+	}
+	return lerp(rock, snow, smoothstep(6.0f, 9.0f, elevation));
+}
+
 [shader("domain")]
 [domain("quad")]
 VSOutput domainMain(float2 uv : SV_DomainLocation, OutputPatch<ControlPoint, 4> patch) {
@@ -126,12 +150,7 @@ VSOutput domainMain(float2 uv : SV_DomainLocation, OutputPatch<ControlPoint, 4> 
 	float3 position = lerp(bottom, top, uv.y);
 	position.z += terrainHeight(position.xy);
 	output.pos = mul(ubo.projection, mul(ubo.view, float4(position, 1.0)));
-	const float colorHeightRange = 6.0f;
-	const float3 valleyColor = float3(0.025f, 0.10f, 0.32f);
-	const float3 midColor = float3(0.16f, 0.50f, 0.20f);
-	const float3 peakColor = float3(1.0f, 0.79f, 0.28f);
-	float heightBlend = saturate(abs(position.z) / colorHeightRange);
-	output.color = lerp(midColor, position.z < 0.0f ? valleyColor : peakColor, heightBlend);
+	output.color = terrainColor(position.z);
 	return output;
 }
 
