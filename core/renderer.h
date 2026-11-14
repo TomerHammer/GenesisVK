@@ -9,13 +9,13 @@
 class Swapchain;
 class VulkanContext;
 
-inline constexpr uint32_t MAX_FRAMES_IN_FLIGHT = 2;
-
 // Owns frame synchronization and command buffers, and coordinates rendering,
 // queue submission, presentation, and swapchain recreation.
 class Renderer
 {
 public:
+	static constexpr uint32_t MAX_FRAMES_IN_FLIGHT = 2;
+
 	using SceneRecorder = std::function<void(vk::raii::CommandBuffer&, uint32_t frameIndex)>;
 	using SwapchainRecreatedCallback = std::function<void()>;
 

@@ -97,21 +97,20 @@ Terrain::Terrain(VulkanContext const& vulkanContext, Swapchain const& swapchain,
 	}
 }
 
-void Terrain::record(vk::raii::CommandBuffer const& commandBuffer, uint32_t frameIndex,
-	glm::mat4 const& view, glm::mat4 const& projection)
+void Terrain::record(vk::raii::CommandBuffer const& commandBuffer, FrameData const& frame)
 {
 	const UniformBufferObject ubo{
 		glm::scale(glm::mat4(1.0f), glm::vec3(256.0f)),
-		view,
-		projection
+		frame.view,
+		frame.projection
 	};
-	std::memcpy(frameUniforms_.at(frameIndex).mapped, &ubo, sizeof(ubo));
+	std::memcpy(frameUniforms_.at(frame.frameIndex).mapped, &ubo, sizeof(ubo));
 
 	commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline_.handle());
 	commandBuffer.bindVertexBuffers(0, *vertexBuffer_.handle(), {0});
 	commandBuffer.bindIndexBuffer(*indexBuffer_.handle(), 0, vk::IndexType::eUint16);
 	commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipeline_.layout(), 0,
-		*descriptors_.set(frameIndex), nullptr);
+		*descriptors_.set(frame.frameIndex), nullptr);
 	commandBuffer.drawIndexed(static_cast<uint32_t>(indices.size()), 1, 0, 0, 0);
 }
 
