@@ -8,6 +8,7 @@
 
 #include <vulkan/vulkan_raii.hpp>
 #include <glm/glm.hpp>
+#include <imgui.h>
 
 #include <chrono>
 #include <algorithm>
@@ -22,6 +23,7 @@
 #include "camera_controller.h"
 #include "terrain.h"
 #include "axes.h"
+#include "main_gui.h"
 
 class Application
 {
@@ -49,6 +51,7 @@ private:
 				{
 					module->recreate_pipeline();
 				}
+				mainGui_->update_swapchain(*swapchain_);
 			});
 		const auto depthFormat = renderer_->depth_format();
 		auto terrain = std::make_unique<Terrain>(vulkanContext_, *swapchain_,
@@ -57,6 +60,13 @@ private:
 		modules_.push_back(std::move(terrain));
 		// Axes are an overlay and draw after the scene.
 		modules_.push_back(std::make_unique<Axes>(vulkanContext_, *swapchain_, depthFormat));
+		mainGui_ = std::make_unique<MainGui>(window_, vulkanContext_, *swapchain_, depthFormat);
+		window_.set_key_press_callback([this](int key) {
+			if (key == GLFW_KEY_M)
+			{
+				menuOpen_ = !menuOpen_;
+			}
+		});
 		set_framebuffer_resize_callback();
 	}
 
@@ -74,6 +84,7 @@ private:
 		{
 			module->record(commandBuffer, frame);
 		}
+		mainGui_->record(commandBuffer);
 	}
 
 	// command pool for graphics and presentation queue family
@@ -121,12 +132,22 @@ private:
 			const float deltaSeconds = std::min(std::chrono::duration<float>(currentFrameTime - previousFrameTime).count(), 0.1f);
 			previousFrameTime = currentFrameTime;
 			cameraController_.update(window_, camera_, deltaSeconds);
+			mainGui_->begin_frame();
+			if (menuOpen_)
+			{
+				ImGui::SetNextWindowPos(ImVec2(16.0f, 16.0f));
+				if (ImGui::Begin("GenesisVK", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove))
+				{
+					ImGui::TextUnformatted("ImGui is running.");
+				}
+				ImGui::End();
+			}
+			mainGui_->end_frame();
 			renderer_->draw_frame([this](vk::raii::CommandBuffer& commandBuffer, uint32_t frameIndex)
 				{
 					recordScene(commandBuffer, frameIndex);
 				});
 		}
-		vulkanContext_.device().waitIdle();
 	}
 	
 	void set_framebuffer_resize_callback()
@@ -147,6 +168,8 @@ private:
 	std::vector<std::unique_ptr<IModule>> modules_;
 	Terrain* terrain_ = nullptr; // Owned by modules_.
 	std::unique_ptr<Renderer> renderer_;
+	std::unique_ptr<MainGui> mainGui_;
+	bool menuOpen_ = true;
 };
 int main()
 {

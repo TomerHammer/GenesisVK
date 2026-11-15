@@ -12,11 +12,13 @@
 class Window
 {
 	using resizeCallback = std::function<void(int, int)>;
+	using keyPressCallback = std::function<void(int)>;
 public:
 	Window(uint32_t width = 800, uint32_t height = 600, std::string windowName = "GenesisVK");
 
 	~Window();
 
+	[[nodiscard]] GLFWwindow* handle() const { return window_; }
 	bool should_close() const;
 	bool is_key_pressed(int key) const;
 	bool is_mouse_button_pressed(int button) const;
@@ -35,10 +37,12 @@ public:
 	void getFramebufferSize(int& width, int& height) const;
 
 	void set_framebuffer_resize_callback(const resizeCallback &callback);
+	void set_key_press_callback(keyPressCallback callback);
 
 	static void wait();
 
 private:
 	GLFWwindow* window_ = nullptr;
 	resizeCallback callback_;
+	keyPressCallback keyPressCallback_;
 };

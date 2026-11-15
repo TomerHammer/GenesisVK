@@ -27,6 +27,7 @@ public:
 	[[nodiscard]] std::vector<vk::raii::ImageView> const& image_views() const;
 	[[nodiscard]] vk::SurfaceFormatKHR surface_format() const;
 	[[nodiscard]] vk::Extent2D extent() const;
+	[[nodiscard]] uint32_t min_image_count() const { return minImageCount_; }
 
 private:
 	// Create the swapchain and its image views
@@ -58,6 +59,7 @@ private:
 	vk::raii::SurfaceKHR const& surface_;
 	vk::raii::SwapchainKHR handle_ = nullptr;
 	std::vector<vk::Image> images_;
+	uint32_t minImageCount_ = 0;
 	vk::SurfaceFormatKHR surfaceFormat_;
 	vk::Extent2D extent_;
 	std::vector<vk::raii::ImageView> imageViews_;

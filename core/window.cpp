@@ -19,6 +19,13 @@ Window::Window(uint32_t width, uint32_t height, std::string windowName)
 
 	// Set the user pointer to this instance of Window for use in the callback
 	glfwSetWindowUserPointer(window_, this);
+	glfwSetKeyCallback(window_, [](GLFWwindow* window, int key, int, int action, int) {
+		auto* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
+		if (action == GLFW_PRESS && self->keyPressCallback_)
+		{
+			self->keyPressCallback_(key);
+		}
+	});
 	glfwSetFramebufferSizeCallback(window_, [](GLFWwindow* window, int width, int height) {
 			if (auto win = static_cast<Window*>(glfwGetWindowUserPointer(window)); win && win->callback_) {
 				win->callback_(width, height);
@@ -102,4 +109,9 @@ void Window::set_framebuffer_resize_callback(const resizeCallback &callback)
 void Window::wait()
 {
 	glfwWaitEvents();
+}
+
+void Window::set_key_press_callback(keyPressCallback callback)
+{
+	keyPressCallback_ = std::move(callback);
 }

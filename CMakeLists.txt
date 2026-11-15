@@ -34,6 +34,10 @@ if(NOT EXISTS "${PROJECT_SOURCE_DIR}/external/glm/CMakeLists.txt")
 	message(FATAL_ERROR "The glm submodule was not downloaded! GIT_SUBMODULE was turned off or failed")
 endif()
 
+if(NOT EXISTS "${PROJECT_SOURCE_DIR}/external/imgui/imgui.cpp")
+	message(FATAL_ERROR "The imgui submodule was not downloaded! GIT_SUBMODULE was turned off or failed")
+endif()
+
 # Initialize Vulkan
 find_package(Vulkan REQUIRED)
 
@@ -111,14 +115,26 @@ function(compile_slang_shader)
 	message(STATUS "Shader compilation enabled for ${SHADER_TARGET}: ${SHADER_SHADER_FILE} -> ${SHADER_OUTPUT}")
 endfunction()
 
-add_executable(${PROJECT_NAME} main.cpp terrain.cpp axes.cpp)
+add_executable(${PROJECT_NAME} main.cpp terrain.cpp axes.cpp main_gui.cpp)
 
 add_subdirectory(external/glfw)
 add_subdirectory(external/glm)
 add_subdirectory(core)
 
+add_library(imgui STATIC
+	external/imgui/imgui.cpp
+	external/imgui/imgui_draw.cpp
+	external/imgui/imgui_tables.cpp
+	external/imgui/imgui_widgets.cpp
+	external/imgui/backends/imgui_impl_glfw.cpp
+	external/imgui/backends/imgui_impl_vulkan.cpp
+)
+target_include_directories(imgui PUBLIC external/imgui)
+target_link_libraries(imgui PRIVATE glfw Vulkan::Vulkan)
+
 target_link_libraries(${PROJECT_NAME}
 	PRIVATE core
+	PRIVATE imgui
 	PRIVATE glfw
 	PRIVATE Vulkan::Vulkan
 	PRIVATE glm

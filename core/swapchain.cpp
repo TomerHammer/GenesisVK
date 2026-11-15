@@ -46,10 +46,11 @@ void Swapchain::create()
 	extent_ = choose_extent(capabilities);
 	surfaceFormat_ = choose_surface_format(vulkanContext_.physical_device().getSurfaceFormatsKHR(surface));
 	const auto presentMode = choose_present_mode(vulkanContext_.physical_device().getSurfacePresentModesKHR(surface));
+	minImageCount_ = choose_min_image_count(capabilities);
 
 	vk::SwapchainCreateInfoKHR createInfo{
 		.surface = surface,
-		.minImageCount = choose_min_image_count(capabilities),
+		.minImageCount = minImageCount_,
 		.imageFormat = surfaceFormat_.format,
 		.imageColorSpace = surfaceFormat_.colorSpace,
 		.imageExtent = extent_,
