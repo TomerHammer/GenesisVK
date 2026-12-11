@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstring>
 #include <utility>
+#include <imgui.h>
 
 #include "buffer_uploader.h"
 #include "graphics_pipeline_builder.h"
@@ -26,7 +27,7 @@ struct TerrainChunk
 	uint32_t patchesPerSide;
 };
 
-constexpr TerrainChunk chunk{64.0f, 8};
+constexpr TerrainChunk chunk{512.0f, 64};
 constexpr uint32_t patchControlPoints = 4;
 constexpr uint32_t chunkVertexCount = chunk.patchesPerSide * chunk.patchesPerSide * patchControlPoints;
 constexpr uint32_t uniformBinding = 0;
@@ -106,7 +107,8 @@ GraphicsPipeline create_terrain_pipeline(VulkanContext const& vulkanContext, Swa
 
 Terrain::Terrain(VulkanContext const& vulkanContext, Swapchain const& swapchain,
 	uint32_t framesInFlight, vk::Format depthFormat)
-	: vertexBuffer_(upload_chunk_mesh(vulkanContext)),
+	: IGui("Terrain"),
+	  vertexBuffer_(upload_chunk_mesh(vulkanContext)),
 	  descriptors_(vulkanContext,
 		  {{.binding = uniformBinding, .descriptorType = vk::DescriptorType::eUniformBuffer, .descriptorCount = 1,
 			  .stageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eTessellationEvaluation}},
@@ -160,10 +162,18 @@ void Terrain::recreate_pipeline()
 	}
 }
 
-void Terrain::toggle_wireframe()
+void Terrain::draw_controls()
 {
-	if (wireframePipeline_)
+	bool visible = is_visible();
+	if (ImGui::Checkbox("Visible", &visible))
 	{
-		wireframeEnabled_ = !wireframeEnabled_;
+		set_visible(visible);
+	}
+	ImGui::BeginDisabled(!wireframePipeline_.has_value());
+	ImGui::Checkbox("Wireframe", &wireframeEnabled_);
+	ImGui::EndDisabled();
+	if (!wireframePipeline_)
+	{
+		ImGui::TextUnformatted("Wireframe is unavailable on this device.");
 	}
 }

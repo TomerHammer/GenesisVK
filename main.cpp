@@ -8,7 +8,6 @@
 
 #include <vulkan/vulkan_raii.hpp>
 #include <glm/glm.hpp>
-#include <imgui.h>
 
 #include <chrono>
 #include <algorithm>
@@ -24,6 +23,7 @@
 #include "terrain.h"
 #include "axes.h"
 #include "main_gui.h"
+#include "menu.h"
 
 class Application
 {
@@ -56,7 +56,7 @@ private:
 		const auto depthFormat = renderer_->depth_format();
 		auto terrain = std::make_unique<Terrain>(vulkanContext_, *swapchain_,
 			Renderer::MAX_FRAMES_IN_FLIGHT, depthFormat);
-		terrain_ = terrain.get();
+		menu_.add_gui(*terrain);
 		modules_.push_back(std::move(terrain));
 		// Axes are an overlay and draw after the scene.
 		modules_.push_back(std::make_unique<Axes>(vulkanContext_, *swapchain_, depthFormat));
@@ -64,7 +64,7 @@ private:
 		window_.set_key_press_callback([this](int key) {
 			if (key == GLFW_KEY_M)
 			{
-				menuOpen_ = !menuOpen_;
+				menu_.toggle();
 			}
 		});
 		set_framebuffer_resize_callback();
@@ -82,7 +82,10 @@ private:
 		};
 		for (auto const& module : modules_)
 		{
-			module->record(commandBuffer, frame);
+			if (module->is_visible())
+			{
+				module->record(commandBuffer, frame);
+			}
 		}
 		mainGui_->record(commandBuffer);
 	}
@@ -118,30 +121,15 @@ private:
 	void mainLoop()
 	{
 		auto previousFrameTime = std::chrono::steady_clock::now();
-		bool wireframeKeyWasDown = false;
 		while (!window_.should_close())
 		{
 			Window::sync();
-			const bool wireframeKeyDown = window_.is_key_pressed(GLFW_KEY_F);
-			if (wireframeKeyDown && !wireframeKeyWasDown)
-			{
-				terrain_->toggle_wireframe();
-			}
-			wireframeKeyWasDown = wireframeKeyDown;
 			const auto currentFrameTime = std::chrono::steady_clock::now();
 			const float deltaSeconds = std::min(std::chrono::duration<float>(currentFrameTime - previousFrameTime).count(), 0.1f);
 			previousFrameTime = currentFrameTime;
 			cameraController_.update(window_, camera_, deltaSeconds);
 			mainGui_->begin_frame();
-			if (menuOpen_)
-			{
-				ImGui::SetNextWindowPos(ImVec2(16.0f, 16.0f));
-				if (ImGui::Begin("GenesisVK", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove))
-				{
-					ImGui::TextUnformatted("ImGui is running.");
-				}
-				ImGui::End();
-			}
+			menu_.draw(camera_);
 			mainGui_->end_frame();
 			renderer_->draw_frame([this](vk::raii::CommandBuffer& commandBuffer, uint32_t frameIndex)
 				{
@@ -165,11 +153,10 @@ private:
 
 	std::unique_ptr<Swapchain> swapchain_;
 
+	Menu menu_;
 	std::vector<std::unique_ptr<IModule>> modules_;
-	Terrain* terrain_ = nullptr; // Owned by modules_.
 	std::unique_ptr<Renderer> renderer_;
 	std::unique_ptr<MainGui> mainGui_;
-	bool menuOpen_ = true;
 };
 int main()
 {

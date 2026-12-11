@@ -10,8 +10,9 @@
 #include "descriptor_set_manager.h"
 #include "graphics_pipeline.h"
 #include "module.h"
+#include "igui.h"
 
-class Terrain final : public IModule
+class Terrain final : public IModule, public IGui
 {
 public:
 	Terrain(VulkanContext const& vulkanContext, Swapchain const& swapchain,
@@ -19,7 +20,7 @@ public:
 
 	void record(vk::raii::CommandBuffer const& commandBuffer, FrameData const& frame) override;
 	void recreate_pipeline() override;
-	void toggle_wireframe();
+	void draw_controls() override;
 
 private:
 	struct FrameUniform

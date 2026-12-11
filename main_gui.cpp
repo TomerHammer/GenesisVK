@@ -21,6 +21,9 @@ MainGui::MainGui(Window const& window, VulkanContext const& vulkanContext,
 	try
 	{
 		ImGui::GetIO().IniFilename = nullptr;
+		auto& style = ImGui::GetStyle();
+		style.ScaleAllSizes(2.0f);
+		style.FontScaleMain = 2.0f;
 		if (!ImGui_ImplGlfw_InitForVulkan(window.handle(), true))
 		{
 			throw std::runtime_error("Failed to initialize the ImGui GLFW backend");
