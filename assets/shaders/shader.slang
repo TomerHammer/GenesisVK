@@ -22,6 +22,7 @@ struct OverlayConstants{
 	float4 worldYInCameraSpace;
 	float4 worldZInCameraSpace;
 	float2 framebufferSize;
+	float line_length;
 };
 
 [[vk::push_constant]] ConstantBuffer<OverlayConstants> overlay;
@@ -163,9 +164,9 @@ struct AxisInput{
 VSOutput overlayVertMain(AxisInput input) {
 	VSOutput output;
 	// Matrix times vector, written using the three uploaded rotation columns.
-	float3 direction = overlay.worldXInCameraSpace.xyz * input.inPosition.x
+	float3 direction = (overlay.worldXInCameraSpace.xyz * input.inPosition.x
 		+ overlay.worldYInCameraSpace.xyz * input.inPosition.y
-		+ overlay.worldZInCameraSpace.xyz * input.inPosition.z;
+		+ overlay.worldZInCameraSpace.xyz * input.inPosition.z) * overlay.line_length;
 	// Orthographic projection: an axis viewed end-on naturally shrinks to zero.
 	// The viewport already flips Y; maximum displayed length is 50 pixels.
 	float2 ndc = direction.xy * 50.0 * 2.0 / overlay.framebufferSize;

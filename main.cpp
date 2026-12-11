@@ -56,10 +56,12 @@ private:
 		const auto depthFormat = renderer_->depth_format();
 		auto terrain = std::make_unique<Terrain>(vulkanContext_, *swapchain_,
 			Renderer::MAX_FRAMES_IN_FLIGHT, depthFormat);
+		auto axes = std::make_unique<Axes>(vulkanContext_, *swapchain_, depthFormat);
 		menu_.add_gui(*terrain);
+		menu_.add_gui(*axes);
 		modules_.push_back(std::move(terrain));
 		// Axes are an overlay and draw after the scene.
-		modules_.push_back(std::make_unique<Axes>(vulkanContext_, *swapchain_, depthFormat));
+		modules_.push_back(std::move(axes));
 		mainGui_ = std::make_unique<MainGui>(window_, vulkanContext_, *swapchain_, depthFormat);
 		window_.set_key_press_callback([this](int key) {
 			if (key == GLFW_KEY_M)

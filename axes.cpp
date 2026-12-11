@@ -3,6 +3,7 @@
 #include "axes.h"
 
 #include <cstddef>
+#include <imgui.h>
 
 #include "buffer_uploader.h"
 #include "graphics_pipeline_builder.h"
@@ -46,11 +47,14 @@ struct OverlayPushConstants
 	glm::vec4 worldZInCameraSpace;
 	float framebufferWidth;
 	float framebufferHeight;
+	float line_length;
 };
 static_assert(offsetof(OverlayPushConstants, worldYInCameraSpace) == 16);
 static_assert(offsetof(OverlayPushConstants, worldZInCameraSpace) == 32);
 static_assert(offsetof(OverlayPushConstants, framebufferWidth) == 48);
-static_assert(sizeof(OverlayPushConstants) == 56);
+static_assert(offsetof(OverlayPushConstants, framebufferHeight) == 52);
+static_assert(offsetof(OverlayPushConstants, line_length) == 56);
+static_assert(sizeof(OverlayPushConstants) == 60);
 
 GraphicsPipeline create_axes_pipeline(VulkanContext const& vulkanContext, Swapchain const& swapchain,
 	vk::Format depthFormat)
@@ -87,7 +91,7 @@ GraphicsPipeline create_axes_pipeline(VulkanContext const& vulkanContext, Swapch
 }
 
 Axes::Axes(VulkanContext const& vulkanContext, Swapchain const& swapchain, vk::Format depthFormat)
-	: vertexBuffer_(BufferUploader::upload(vulkanContext, axisVertices.data(),
+	:IGui("Axes"), vertexBuffer_(BufferUploader::upload(vulkanContext, axisVertices.data(),
 		  sizeof(AxisVertex) * axisVertices.size(), vk::BufferUsageFlagBits::eVertexBuffer)),
 	  pipeline_(create_axes_pipeline(vulkanContext, swapchain, depthFormat))
 {
@@ -101,7 +105,7 @@ void Axes::record(vk::raii::CommandBuffer const& commandBuffer, FrameData const&
 	const glm::mat3 rotation(frame.view);
 	const OverlayPushConstants overlay{
 		glm::vec4(rotation[0], 0.0f), glm::vec4(rotation[1], 0.0f), glm::vec4(rotation[2], 0.0f),
-		static_cast<float>(frame.extent.width), static_cast<float>(frame.extent.height)};
+		static_cast<float>(frame.extent.width), static_cast<float>(frame.extent.height), line_length_};
 	commandBuffer.pushConstants<OverlayPushConstants>(pipeline_.layout(),
 		vk::ShaderStageFlagBits::eVertex, 0, overlay);
 	commandBuffer.draw(static_cast<uint32_t>(axisVertices.size()), 1, 0, 0);
@@ -110,4 +114,14 @@ void Axes::record(vk::raii::CommandBuffer const& commandBuffer, FrameData const&
 void Axes::recreate_pipeline()
 {
 	pipeline_.recreate();
+}
+
+void Axes::draw_controls()
+{
+	bool visible = is_visible();
+	if (ImGui::Checkbox("Visible", &visible))
+	{
+		set_visible(visible);
+	}
+	ImGui::SliderFloat("Line length", &line_length_, 0.1f, 10.0f, "%.1fx", ImGuiSliderFlags_AlwaysClamp);
 }
