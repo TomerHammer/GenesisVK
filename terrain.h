@@ -12,6 +12,18 @@
 #include "module.h"
 #include "igui.h"
 
+struct FrameUniform
+{
+	Buffer buffer;
+	void* mapped;
+};
+
+struct TerrainChunk
+{
+	float sideLength;
+	uint32_t patchesPerSide;
+};
+
 class Terrain final : public IModule, public IGui
 {
 public:
@@ -23,16 +35,16 @@ public:
 	void draw_controls() override;
 
 private:
-	struct FrameUniform
-	{
-		Buffer buffer;
-		void* mapped;
-	};
 
+	Buffer upload_chunk_data(TerrainChunk const& chunk) const;
+
+	VulkanContext const& vulkanContext_;
+	TerrainChunk chunk_{ 512.0f, 4 };
 	Buffer vertexBuffer_;
 	std::vector<FrameUniform> frameUniforms_;
 	DescriptorSetManager descriptors_;
 	GraphicsPipeline pipeline_;
 	std::optional<GraphicsPipeline> wireframePipeline_;
 	bool wireframeEnabled_ = false;
+
 };

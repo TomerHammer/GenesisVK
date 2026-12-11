@@ -3,9 +3,10 @@
 
 #include "terrain.h"
 
-#include <array>
+#include <bit>
 #include <cstddef>
 #include <cstring>
+#include <string>
 #include <utility>
 #include <imgui.h>
 
@@ -21,43 +22,8 @@ struct Vertex
 	glm::vec3 color;
 };
 
-struct TerrainChunk
-{
-	float sideLength;
-	uint32_t patchesPerSide;
-};
-
-constexpr TerrainChunk chunk{512.0f, 64};
 constexpr uint32_t patchControlPoints = 4;
-constexpr uint32_t chunkVertexCount = chunk.patchesPerSide * chunk.patchesPerSide * patchControlPoints;
 constexpr uint32_t uniformBinding = 0;
-
-Buffer upload_chunk_mesh(VulkanContext const& vulkanContext)
-{
-	std::array<Vertex, chunkVertexCount> vertices{};
-	constexpr float patchSide = chunk.sideLength / chunk.patchesPerSide;
-	constexpr float minXY = -chunk.sideLength / 2.0f;
-	const glm::vec3 color{0.0f, 1.0f, 0.2f};
-	size_t vertexIndex = 0;
-	for (uint32_t y = 0; y < chunk.patchesPerSide; ++y)
-	{
-		for (uint32_t x = 0; x < chunk.patchesPerSide; ++x)
-		{
-			const float left = minXY + x * patchSide;
-			const float right = minXY + (x + 1) * patchSide;
-			const float bottom = minXY + y * patchSide;
-			const float top = minXY + (y + 1) * patchSide;
-			// Preserve the control-point order expected by domainMain.
-			vertices[vertexIndex++] = {{right, bottom}, color};
-			vertices[vertexIndex++] = {{right, top}, color};
-			vertices[vertexIndex++] = {{left, top}, color};
-			vertices[vertexIndex++] = {{left, bottom}, color};
-		}
-	}
-
-	return BufferUploader::upload(vulkanContext, vertices.data(), sizeof(vertices),
-		vk::BufferUsageFlagBits::eVertexBuffer);
-}
 
 struct UniformBufferObject
 {
@@ -108,7 +74,8 @@ GraphicsPipeline create_terrain_pipeline(VulkanContext const& vulkanContext, Swa
 Terrain::Terrain(VulkanContext const& vulkanContext, Swapchain const& swapchain,
 	uint32_t framesInFlight, vk::Format depthFormat)
 	: IGui("Terrain"),
-	  vertexBuffer_(upload_chunk_mesh(vulkanContext)),
+	  vulkanContext_(vulkanContext),
+	  vertexBuffer_(upload_chunk_data(chunk_)),
 	  descriptors_(vulkanContext,
 		  {{.binding = uniformBinding, .descriptorType = vk::DescriptorType::eUniformBuffer, .descriptorCount = 1,
 			  .stageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eTessellationEvaluation}},
@@ -150,7 +117,7 @@ void Terrain::record(vk::raii::CommandBuffer const& commandBuffer, FrameData con
 	commandBuffer.bindVertexBuffers(0, *vertexBuffer_.handle(), {0});
 	commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipeline.layout(), 0,
 		*descriptors_.set(frame.frameIndex), nullptr);
-	commandBuffer.draw(chunkVertexCount, 1, 0, 0);
+	commandBuffer.draw(chunk_.patchesPerSide * chunk_.patchesPerSide * patchControlPoints, 1, 0, 0);
 }
 
 void Terrain::recreate_pipeline()
@@ -160,6 +127,34 @@ void Terrain::recreate_pipeline()
 	{
 		wireframePipeline_->recreate();
 	}
+}
+
+Buffer Terrain::upload_chunk_data(TerrainChunk const& chunk) const
+{
+	const uint32_t chunkVertexCount = chunk.patchesPerSide * chunk.patchesPerSide * patchControlPoints;
+	std::vector<Vertex> vertices(chunkVertexCount);
+	const float patchSide = chunk.sideLength / chunk.patchesPerSide;
+	const float minXY = -chunk.sideLength / 2.0f;
+	const glm::vec3 color{0.0f, 1.0f, 0.2f};
+	size_t vertexIndex = 0;
+	for (uint32_t y = 0; y < chunk.patchesPerSide; ++y)
+	{
+		for (uint32_t x = 0; x < chunk.patchesPerSide; ++x)
+		{
+			const float left = minXY + x * patchSide;
+			const float right = minXY + (x + 1) * patchSide;
+			const float bottom = minXY + y * patchSide;
+			const float top = minXY + (y + 1) * patchSide;
+			// Preserve the control-point order expected by domainMain.
+			vertices[vertexIndex++] = {{right, bottom}, color};
+			vertices[vertexIndex++] = {{right, top}, color};
+			vertices[vertexIndex++] = {{left, top}, color};
+			vertices[vertexIndex++] = {{left, bottom}, color};
+		}
+	}
+
+	return BufferUploader::upload(vulkanContext_, vertices.data(), vertices.size() * sizeof(Vertex),
+		vk::BufferUsageFlagBits::eVertexBuffer);
 }
 
 void Terrain::draw_controls()
@@ -175,5 +170,20 @@ void Terrain::draw_controls()
 	if (!wireframePipeline_)
 	{
 		ImGui::TextUnformatted("Wireframe is unavailable on this device.");
+	}
+	TerrainChunk nextChunk = chunk_;
+	int patchesExponent = static_cast<int>(std::bit_width(chunk_.patchesPerSide) - 1);
+	const auto patchesLabel = std::to_string(chunk_.patchesPerSide);
+	const bool patchesChanged = ImGui::SliderInt("Patches per side", &patchesExponent,
+		0, 6, patchesLabel.c_str(), ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_NoInput);
+	nextChunk.patchesPerSide = 1u << patchesExponent;
+	const bool sideLengthChanged = ImGui::SliderFloat("Side length", &nextChunk.sideLength,
+		1.0f, 2048.0f, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+	if (patchesChanged || sideLengthChanged)
+	{
+		// Upload waits for the graphics queue, so earlier draws finish before the old buffer is released.
+		auto nextVertexBuffer = upload_chunk_data(nextChunk);
+		vertexBuffer_ = std::move(nextVertexBuffer);
+		chunk_ = nextChunk;
 	}
 }
