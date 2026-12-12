@@ -42,7 +42,7 @@ GraphicsPipeline create_terrain_pipeline(VulkanContext const& vulkanContext, Swa
 		.set_vertex_shader_entry_point("vertMain")
 		.set_hull_shader_entry_point("hullMain")
 		.set_domain_shader_entry_point("domainMain")
-		.set_fragment_shader_entry_point("fragMain")
+		.set_fragment_shader_entry_point("terrainFragMain")
 		.set_topology(vk::PrimitiveTopology::ePatchList)
 		.set_tessellation({.patchControlPoints = patchControlPoints})
 		.set_vertex_binding({.binding = 0, .stride = sizeof(Vertex), .inputRate = vk::VertexInputRate::eVertex})

@@ -179,3 +179,8 @@ VSOutput overlayVertMain(AxisInput input) {
 float4 fragMain(VSOutput vertIn) : SV_Target {
 	return float4(vertIn.color, 1.0);
 }
+
+[shader("fragment")]
+float4 terrainFragMain(VSOutput vertIn) : SV_Target {
+	return float4(vertIn.color, 1.0);
+}

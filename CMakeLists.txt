@@ -144,5 +144,5 @@ target_link_libraries(${PROJECT_NAME}
      TARGET ${PROJECT_NAME}
      SHADER_FILE assets/shaders/shader.slang
      ENTRY_POINT vertMain
-     EXTRA_ENTRIES fragMain overlayVertMain hullMain domainMain
+     EXTRA_ENTRIES fragMain terrainFragMain overlayVertMain hullMain domainMain
  )
