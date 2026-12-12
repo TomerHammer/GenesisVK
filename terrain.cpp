@@ -8,6 +8,7 @@
 #include <cstring>
 #include <string>
 #include <utility>
+#include <glm/ext/matrix_transform.hpp>
 #include <imgui.h>
 
 #include "buffer_uploader.h"
@@ -105,8 +106,10 @@ Terrain::Terrain(VulkanContext const& vulkanContext, Swapchain const& swapchain,
 
 void Terrain::record(vk::raii::CommandBuffer const& commandBuffer, FrameData const& frame)
 {
+	// The terrain is centered on the camera's XY position, so the terrain is updating with the camera, creating the illusion of an endless landscape.
+	const glm::vec3 chunkCenter{frame.cameraPosition.x, frame.cameraPosition.y, 0.0f};
 	const UniformBufferObject ubo{
-		glm::mat4(1.0f),
+		glm::translate(glm::mat4(1.0f), chunkCenter),
 		frame.view,
 		frame.projection
 	};
