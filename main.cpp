@@ -79,6 +79,7 @@ private:
 		const FrameData frame{
 			.frameIndex = frameIndex,
 			.extent = extent,
+			.cameraPosition = camera_.position(),
 			.view = camera_.view_matrix(),
 			.projection = camera_.projection_matrix(aspectRatio)
 		};

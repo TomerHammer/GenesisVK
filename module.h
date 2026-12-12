@@ -9,6 +9,7 @@ struct FrameData
 {
 	uint32_t frameIndex;
 	vk::Extent2D extent;
+	glm::vec3 cameraPosition;
 	glm::mat4 view;
 	glm::mat4 projection;
 };
