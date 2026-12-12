@@ -7,6 +7,10 @@ struct UniformBuffer{
 	float4x4 model;
 	float4x4 view;
 	float4x4 projection;
+	float2 cameraXY;
+	float fogStart;
+	float fogEnd;
+	float4 fogColor;
 };
 
 ConstantBuffer<UniformBuffer> ubo; 
@@ -30,6 +34,12 @@ struct OverlayConstants{
 struct VSOutput{
 	float3 color;
 	float4 pos : SV_Position;
+};
+
+struct TerrainFragmentInput{
+	float3 color;
+	float4 pos : SV_Position;
+	float2 worldXY;
 };
 
 [shader("vertex")]
@@ -143,8 +153,8 @@ float3 terrainColor(float elevation) {
 
 [shader("domain")]
 [domain("quad")]
-VSOutput domainMain(float2 uv : SV_DomainLocation, OutputPatch<ControlPoint, 4> patch) {
-	VSOutput output;
+TerrainFragmentInput domainMain(float2 uv : SV_DomainLocation, OutputPatch<ControlPoint, 4> patch) {
+	TerrainFragmentInput output;
 	// Increasing u moves from the left corner to the right corner on each edge.
 	float3 bottom = lerp(patch[3].inPosition, patch[0].inPosition, uv.x);
 	float3 top = lerp(patch[2].inPosition, patch[1].inPosition, uv.x);
@@ -152,6 +162,7 @@ VSOutput domainMain(float2 uv : SV_DomainLocation, OutputPatch<ControlPoint, 4> 
 	position.z += terrainHeight(position.xy);
 	output.pos = mul(ubo.projection, mul(ubo.view, float4(position, 1.0)));
 	output.color = terrainColor(position.z);
+	output.worldXY = position.xy;
 	return output;
 }
 
@@ -181,6 +192,8 @@ float4 fragMain(VSOutput vertIn) : SV_Target {
 }
 
 [shader("fragment")]
-float4 terrainFragMain(VSOutput vertIn) : SV_Target {
-	return float4(vertIn.color, 1.0);
+float4 terrainFragMain(TerrainFragmentInput input) : SV_Target {
+	float distanceXY = length(input.worldXY - ubo.cameraXY);
+	float fogAmount = smoothstep(ubo.fogStart, ubo.fogEnd, distanceXY);
+	return float4(lerp(input.color, ubo.fogColor.rgb, fogAmount), 1.0);
 }

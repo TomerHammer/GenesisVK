@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include "scene_colors.h"
 #include "swapchain.h"
 #include "vulkan_context.h"
 
@@ -194,7 +195,9 @@ void Renderer::record_command_buffer(uint32_t imageIndex, SceneRecorder const& r
 	};
 	commandBuffer.pipelineBarrier2(vk::DependencyInfo{.imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &depthBarrier});
 
-	const vk::ClearValue clearColor = vk::ClearColorValue{ 0.1f, 0.1f, 0.1f, 1.0f };
+	// The scene background color is used for both the clear color and the fog color.
+	constexpr std::array<float,4> scene_background_color = {sceneBackgroundColor.x, sceneBackgroundColor.y, sceneBackgroundColor.z, sceneBackgroundColor.w};
+	constexpr vk::ClearValue clearColor = vk::ClearColorValue{scene_background_color};
 	const vk::RenderingAttachmentInfo attachmentInfo{
 		.imageView = swapchain_.image_views()[imageIndex],
 		.imageLayout = vk::ImageLayout::eColorAttachmentOptimal,

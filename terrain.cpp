@@ -3,6 +3,7 @@
 
 #include "terrain.h"
 
+#include <array>
 #include <bit>
 #include <cstddef>
 #include <cstring>
@@ -13,6 +14,7 @@
 
 #include "buffer_uploader.h"
 #include "graphics_pipeline_builder.h"
+#include "scene_colors.h"
 #include "vulkan_context.h"
 
 namespace
@@ -25,12 +27,18 @@ struct Vertex
 
 constexpr uint32_t patchControlPoints = 4;
 constexpr uint32_t uniformBinding = 0;
+constexpr float fogStartFraction = 0.70f;
+constexpr float fogEndFraction = 0.94f;
 
 struct UniformBufferObject
 {
 	glm::mat4 model;
 	glm::mat4 view;
 	glm::mat4 projection;
+	alignas(16) glm::vec2 cameraXY;
+	float fogStart;
+	float fogEnd;
+	alignas(16) glm::vec4 fogColor;
 };
 
 GraphicsPipeline create_terrain_pipeline(VulkanContext const& vulkanContext, Swapchain const& swapchain,
@@ -79,7 +87,8 @@ Terrain::Terrain(VulkanContext const& vulkanContext, Swapchain const& swapchain,
 	  vertexBuffer_(upload_chunk_data(chunk_)),
 	  descriptors_(vulkanContext,
 		  {{.binding = uniformBinding, .descriptorType = vk::DescriptorType::eUniformBuffer, .descriptorCount = 1,
-			  .stageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eTessellationEvaluation}},
+			  .stageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eTessellationEvaluation |
+				  vk::ShaderStageFlagBits::eFragment}},
 		  {{.type = vk::DescriptorType::eUniformBuffer, .descriptorCount = framesInFlight}}, framesInFlight),
 	  pipeline_(create_terrain_pipeline(vulkanContext, swapchain, *descriptors_.layout(), depthFormat,
 		  vk::PolygonMode::eFill))
@@ -108,10 +117,15 @@ void Terrain::record(vk::raii::CommandBuffer const& commandBuffer, FrameData con
 {
 	// The terrain is centered on the camera's XY position, so the terrain is updating with the camera, creating the illusion of an endless landscape.
 	const glm::vec3 chunkCenter{frame.cameraPosition.x, frame.cameraPosition.y, 0.0f};
+	const float halfSide = chunk_.sideLength * 0.5f;
 	const UniformBufferObject ubo{
 		glm::translate(glm::mat4(1.0f), chunkCenter),
 		frame.view,
-		frame.projection
+		frame.projection,
+		{frame.cameraPosition.x, frame.cameraPosition.y},
+		halfSide * fogStartFraction,
+		halfSide * fogEndFraction,
+		sceneBackgroundColor
 	};
 	std::memcpy(frameUniforms_.at(frame.frameIndex).mapped, &ubo, sizeof(ubo));
 
