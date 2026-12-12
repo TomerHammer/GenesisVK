@@ -30,6 +30,7 @@ target_link_libraries(core
 	PUBLIC glfw
 	PUBLIC glm
 	PUBLIC Vulkan::Vulkan
+	PRIVATE imgui
 )
 
 

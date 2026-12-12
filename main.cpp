@@ -57,8 +57,12 @@ private:
 		auto terrain = std::make_unique<Terrain>(vulkanContext_, *swapchain_,
 			Renderer::MAX_FRAMES_IN_FLIGHT, depthFormat);
 		auto axes = std::make_unique<Axes>(vulkanContext_, *swapchain_, depthFormat);
+
+		// Add GUI modules to the menu 
 		menu_.add_gui(*terrain);
 		menu_.add_gui(*axes);
+		menu_.add_gui(cameraController_);
+
 		modules_.push_back(std::move(terrain));
 		// Axes are an overlay and draw after the scene.
 		modules_.push_back(std::move(axes));

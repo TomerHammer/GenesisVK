@@ -1,4 +1,5 @@
 #pragma once
+#include "../igui.h"
 
 class Camera;
 class Window;
@@ -8,21 +9,24 @@ class Window;
 // - W/S: move forward/backward along the view direction.
 // - A/D: move left/right relative to the view.
 // - Q/E: move down/up along world Z.
-// - Either Shift: multiply movement speed by 4 (2 -> 8 world units/second).
+// - Either Shift: multiply the configured movement speed by 4.
 // Combined movement is normalized. There is no inertia, gravity, or collision.
 // Mouse sensitivity is 0.1 degrees/pixel; pitch is limited to +/-89 degrees.
 // Releasing RMB or losing focus releases the cursor and stops navigation.
 // Starting capture resets the mouse baseline to prevent a sudden rotation.
-class CameraController
+class CameraController : public IGui
 {
 public:
+	CameraController();
 	void update(Window& window, Camera& camera, float deltaSeconds);
+	void draw_controls() override;
 
 private:
 	bool navigating_ = false;
 	double previousCursorX_ = 0.0;
 	double previousCursorY_ = 0.0;
-	static constexpr float movementSpeed_ = 2.0f;
+	float movement_speed_{2.0f};
+
 	static constexpr float shiftMultiplier_ = 4.0f;
 	static constexpr float mouseSensitivity_ = 0.1f;
 };

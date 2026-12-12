@@ -19,5 +19,5 @@ public:
 private:
 	// Application owns registered objects for the duration of the render loop.
 	std::vector<IGui*> guis_;
-	bool open_ = true;
+	bool open_ = false;
 };

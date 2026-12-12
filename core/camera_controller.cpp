@@ -1,7 +1,11 @@
 #include "camera_controller.h"
 
+#include <imgui.h>
+
 #include "camera.h"
 #include "window.h"
+
+CameraController::CameraController() : IGui("Camera Controller") {}
 
 void CameraController::update(Window& window, Camera& camera, float deltaSeconds)
 {
@@ -46,7 +50,13 @@ void CameraController::update(Window& window, Camera& camera, float deltaSeconds
 	if (glm::dot(movement, movement) > 0.0f)
 	{
 		const bool shift = window.is_key_pressed(GLFW_KEY_LEFT_SHIFT) || window.is_key_pressed(GLFW_KEY_RIGHT_SHIFT);
-		const float speed = movementSpeed_ * (shift ? shiftMultiplier_ : 1.0f);
+		const float speed = movement_speed_ * (shift ? shiftMultiplier_ : 1.0f);
 		camera.set_position(camera.position() + glm::normalize(movement) * speed * deltaSeconds);
 	}
+}
+
+void CameraController::draw_controls()
+{
+	ImGui::SliderFloat("Movement speed", &movement_speed_, 0.1f, 100.0f, "%.1f units/s",
+		ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
 }

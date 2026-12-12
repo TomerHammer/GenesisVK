@@ -39,7 +39,7 @@ private:
 	Buffer upload_chunk_data(TerrainChunk const& chunk) const;
 
 	VulkanContext const& vulkanContext_;
-	TerrainChunk chunk_{ 512.0f, 4 };
+	TerrainChunk chunk_{ 512.0f, 32};
 	Buffer vertexBuffer_;
 	std::vector<FrameUniform> frameUniforms_;
 	DescriptorSetManager descriptors_;
