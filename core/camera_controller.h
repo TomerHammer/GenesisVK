@@ -10,7 +10,7 @@ class Window;
 // - A/D: move left/right relative to the view.
 // - Q/E: move down/up along world Z.
 // - Either Shift: multiply the configured movement speed by 4.
-// Combined movement is normalized. There is no inertia, gravity, or collision.
+// Combined movement is normalized and clamped above the terrain.
 // Mouse sensitivity is 0.1 degrees/pixel; pitch is limited to +/-89 degrees.
 // Releasing RMB or losing focus releases the cursor and stops navigation.
 // Starting capture resets the mouse baseline to prevent a sudden rotation.
@@ -29,4 +29,5 @@ private:
 
 	static constexpr float shiftMultiplier_ = 4.0f;
 	static constexpr float mouseSensitivity_ = 0.1f;
+	static constexpr float groundClearance_ = 1.0f;
 };

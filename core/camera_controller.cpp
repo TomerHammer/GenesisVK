@@ -1,8 +1,10 @@
 #include "camera_controller.h"
 
+#include <algorithm>
 #include <imgui.h>
 
 #include "camera.h"
+#include "../terrain_height.h"
 #include "window.h"
 
 CameraController::CameraController() : IGui("Camera Controller") {}
@@ -51,7 +53,12 @@ void CameraController::update(Window& window, Camera& camera, float deltaSeconds
 	{
 		const bool shift = window.is_key_pressed(GLFW_KEY_LEFT_SHIFT) || window.is_key_pressed(GLFW_KEY_RIGHT_SHIFT);
 		const float speed = movement_speed_ * (shift ? shiftMultiplier_ : 1.0f);
-		camera.set_position(camera.position() + glm::normalize(movement) * speed * deltaSeconds);
+
+		// Clamp the camera above the terrain.
+		auto nextPosition = camera.position() + glm::normalize(movement) * speed * deltaSeconds;
+		const float groundHeight = terrainHeight({nextPosition.x, nextPosition.y});
+		nextPosition.z = std::max(nextPosition.z, groundHeight + groundClearance_);
+		camera.set_position(nextPosition);
 	}
 }
 
