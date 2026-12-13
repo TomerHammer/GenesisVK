@@ -45,7 +45,7 @@ find_package(Vulkan REQUIRED)
 function(compile_slang_shader)
 	set(options)
 	set(oneValueArgs TARGET SHADER_FILE ENTRY_POINT OUTPUT_DIR)
-	set(multiValueArgs EXTRA_ENTRIES)
+	set(multiValueArgs EXTRA_ENTRIES DEPENDENCIES)
 	cmake_parse_arguments(SHADER "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
 	# Validate required arguments
@@ -97,7 +97,7 @@ function(compile_slang_shader)
 			-fvk-use-entrypoint-name
 			${ENTRY_ARGS}
 			-o "${SHADER_OUTPUT}"
-		DEPENDS "${SHADER_SHADER_FILE}"
+		DEPENDS "${SHADER_SHADER_FILE}" ${SHADER_DEPENDENCIES}
 		COMMENT "Compiling SLANG shader: ${SHADER_SHADER_FILE}"
 		VERBATIM
 	)
@@ -145,4 +145,5 @@ target_link_libraries(${PROJECT_NAME}
      SHADER_FILE assets/shaders/shader.slang
      ENTRY_POINT vertMain
      EXTRA_ENTRIES fragMain terrainFragMain overlayVertMain hullMain domainMain
+     DEPENDENCIES terrain_height.h
  )
