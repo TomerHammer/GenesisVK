@@ -36,9 +36,11 @@ struct UniformBufferObject
 	glm::mat4 view;
 	glm::mat4 projection;
 	alignas(16) glm::vec2 cameraXY;
+	alignas(16) glm::vec4 fogColor;
 	float fogStart;
 	float fogEnd;
-	alignas(16) glm::vec4 fogColor;
+	float featureSize;
+	float heightScale;
 };
 
 GraphicsPipeline create_terrain_pipeline(VulkanContext const& vulkanContext, Swapchain const& swapchain,
@@ -123,9 +125,11 @@ void Terrain::record(vk::raii::CommandBuffer const& commandBuffer, FrameData con
 		frame.view,
 		frame.projection,
 		{frame.cameraPosition.x, frame.cameraPosition.y},
+		sceneBackgroundColor,
 		halfSide * fogStartFraction,
 		halfSide * fogEndFraction,
-		sceneBackgroundColor
+		feature_size(),
+		height_scale()
 	};
 	std::memcpy(frameUniforms_.at(frame.frameIndex).mapped, &ubo, sizeof(ubo));
 
@@ -203,4 +207,7 @@ void Terrain::draw_controls()
 		vertexBuffer_ = std::move(nextVertexBuffer);
 		chunk_ = nextChunk;
 	}
+
+	ImGui::SliderFloat("Feature size", &feature_size_, 32.0f, 512.0f, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+	ImGui::SliderFloat("Height scale", &height_scale_, 0.0f, 64.0f, "%.1f", ImGuiSliderFlags_AlwaysClamp);
 }

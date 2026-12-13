@@ -18,7 +18,8 @@ class CameraController : public IGui
 {
 public:
 	CameraController();
-	void update(Window& window, Camera& camera, float deltaSeconds);
+	void update(Window& window, Camera& camera, float deltaSeconds, float featureSize, float heightScale);
+	static void clamp_to_ground(Camera& camera, float featureSize, float heightScale);
 	void draw_controls() override;
 
 private:

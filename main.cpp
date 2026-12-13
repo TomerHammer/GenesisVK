@@ -54,16 +54,16 @@ private:
 				mainGui_->update_swapchain(*swapchain_);
 			});
 		const auto depthFormat = renderer_->depth_format();
-		auto terrain = std::make_unique<Terrain>(vulkanContext_, *swapchain_,
+		terrain_ = std::make_shared<Terrain>(vulkanContext_, *swapchain_,
 			Renderer::MAX_FRAMES_IN_FLIGHT, depthFormat);
-		auto axes = std::make_unique<Axes>(vulkanContext_, *swapchain_, depthFormat);
+		auto axes = std::make_shared<Axes>(vulkanContext_, *swapchain_, depthFormat);
 
 		// Add GUI modules to the menu 
-		menu_.add_gui(*terrain);
+		menu_.add_gui(*terrain_);
 		menu_.add_gui(*axes);
 		menu_.add_gui(cameraController_);
 
-		modules_.push_back(std::move(terrain));
+		modules_.push_back(terrain_);
 		// Axes are an overlay and draw after the scene.
 		modules_.push_back(std::move(axes));
 		mainGui_ = std::make_unique<MainGui>(window_, vulkanContext_, *swapchain_, depthFormat);
@@ -134,9 +134,18 @@ private:
 			const auto currentFrameTime = std::chrono::steady_clock::now();
 			const float deltaSeconds = std::min(std::chrono::duration<float>(currentFrameTime - previousFrameTime).count(), 0.1f);
 			previousFrameTime = currentFrameTime;
-			cameraController_.update(window_, camera_, deltaSeconds);
+			const float featureSize = terrain_->feature_size();
+			const float heightScale = terrain_->height_scale();
+			cameraController_.update(window_, camera_, deltaSeconds, featureSize, heightScale);
 			mainGui_->begin_frame();
 			menu_.draw(camera_);
+			
+			// conservatively clamp the camera to the ground if the terrain parameters have changed since the last frame
+			// to avoid the camera being stuck below the terrain.
+			if (featureSize != terrain_->feature_size() || heightScale != terrain_->height_scale())
+			{
+				CameraController::clamp_to_ground(camera_, terrain_->feature_size(), terrain_->height_scale());
+			}
 			mainGui_->end_frame();
 			renderer_->draw_frame([this](vk::raii::CommandBuffer& commandBuffer, uint32_t frameIndex)
 				{
@@ -161,7 +170,8 @@ private:
 	std::unique_ptr<Swapchain> swapchain_;
 
 	Menu menu_;
-	std::vector<std::unique_ptr<IModule>> modules_;
+	std::shared_ptr<Terrain> terrain_;
+	std::vector<std::shared_ptr<IModule>> modules_;
 	std::unique_ptr<Renderer> renderer_;
 	std::unique_ptr<MainGui> mainGui_;
 };

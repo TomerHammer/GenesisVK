@@ -10,9 +10,11 @@ struct UniformBuffer{
 	float4x4 view;
 	float4x4 projection;
 	float2 cameraXY;
+	float4 fogColor;
 	float fogStart;
 	float fogEnd;
-	float4 fogColor;
+	float featureSize;
+	float heightScale;
 };
 
 ConstantBuffer<UniformBuffer> ubo; 
@@ -112,7 +114,7 @@ TerrainFragmentInput domainMain(float2 uv : SV_DomainLocation, OutputPatch<Contr
 	float3 bottom = lerp(patch[3].inPosition, patch[0].inPosition, uv.x);
 	float3 top = lerp(patch[2].inPosition, patch[1].inPosition, uv.x);
 	float3 position = lerp(bottom, top, uv.y);
-	position.z += terrainHeight(position.xy);
+	position.z += terrainHeight(position.xy, ubo.featureSize, ubo.heightScale);
 	output.pos = mul(ubo.projection, mul(ubo.view, float4(position, 1.0)));
 	output.color = terrainColor(position.z);
 	output.worldXY = position.xy;

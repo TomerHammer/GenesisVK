@@ -68,9 +68,7 @@ GENESISVK_TERRAIN_INLINE float terrainNoise(TerrainFloat2 position) {
 		terrainLerp(topLeft, topRight, blend.x), blend.y);
 }
 
-GENESISVK_TERRAIN_INLINE float terrainHeight(TerrainFloat2 worldXY) {
-	const float featureSize = 128.0f;
-	const float heightScale = 24.0f;
+GENESISVK_TERRAIN_INLINE float terrainHeight(TerrainFloat2 worldXY, float featureSize, float heightScale) {
 	const int octaves = 5;
 	TerrainFloat2 samplePosition = worldXY / featureSize;
 	float height = 0.0f;

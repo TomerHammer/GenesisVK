@@ -34,6 +34,9 @@ public:
 	void recreate_pipeline() override;
 	void draw_controls() override;
 
+	float feature_size() const { return feature_size_; }
+	float height_scale() const { return height_scale_; }
+
 private:
 
 	Buffer upload_chunk_data(TerrainChunk const& chunk) const;
@@ -45,6 +48,10 @@ private:
 	DescriptorSetManager descriptors_;
 	GraphicsPipeline pipeline_;
 	std::optional<GraphicsPipeline> wireframePipeline_;
+
+	float feature_size_{ 128.0f };
+	float height_scale_{ 24.0f };
+
 	bool wireframeEnabled_ = false;
 
 };

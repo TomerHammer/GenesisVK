@@ -1,6 +1,5 @@
 #include "camera_controller.h"
 
-#include <algorithm>
 #include <imgui.h>
 
 #include "camera.h"
@@ -9,7 +8,7 @@
 
 CameraController::CameraController() : IGui("Camera Controller") {}
 
-void CameraController::update(Window& window, Camera& camera, float deltaSeconds)
+void CameraController::update(Window& window, Camera& camera, float deltaSeconds, float featureSize, float heightScale)
 {
 	// Free-fly controls (active only while the window is focused and RMB is held):
 	if (!window.is_focused() || !window.is_mouse_button_pressed(GLFW_MOUSE_BUTTON_RIGHT))
@@ -54,11 +53,19 @@ void CameraController::update(Window& window, Camera& camera, float deltaSeconds
 		const bool shift = window.is_key_pressed(GLFW_KEY_LEFT_SHIFT) || window.is_key_pressed(GLFW_KEY_RIGHT_SHIFT);
 		const float speed = movement_speed_ * (shift ? shiftMultiplier_ : 1.0f);
 
-		// Clamp the camera above the terrain.
-		auto nextPosition = camera.position() + glm::normalize(movement) * speed * deltaSeconds;
-		const float groundHeight = terrainHeight({nextPosition.x, nextPosition.y});
-		nextPosition.z = std::max(nextPosition.z, groundHeight + groundClearance_);
-		camera.set_position(nextPosition);
+		camera.set_position(camera.position() + glm::normalize(movement) * speed * deltaSeconds);
+		clamp_to_ground(camera, featureSize, heightScale);
+	}
+}
+
+void CameraController::clamp_to_ground(Camera& camera, float featureSize, float heightScale)
+{
+	auto position = camera.position();
+	const float minimumZ = terrainHeight({position.x, position.y}, featureSize, heightScale) + groundClearance_;
+	if (position.z < minimumZ)
+	{
+		position.z = minimumZ;
+		camera.set_position(position);
 	}
 }
 
