@@ -1,7 +1,11 @@
 
-cmake_minimum_required(VERSION 3.13.4)
+cmake_minimum_required(VERSION 3.21)
 
-project(GenesisVK)
+project(GenesisVK VERSION 0.1.0)
+
+if(NOT WIN32 OR NOT CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "x64")
+	message(FATAL_ERROR "GenesisVK requires the Windows x64 Visual Studio toolchain.")
+endif()
 
 # Force C++20 standard
 set(CMAKE_CXX_STANDARD 20)
@@ -53,9 +57,9 @@ function(compile_slang_shader)
 		message(FATAL_ERROR "compile_slang_shader: TARGET, SHADER_FILE, and ENTRY_POINT are required")
 	endif()
 
-	# Set output directory; default to PROJECT_SOURCE_DIR/assets/spir-v
+	# Keep generated shaders in the build tree.
 	if(NOT SHADER_OUTPUT_DIR)
-		set(SHADER_OUTPUT_DIR "${CMAKE_SOURCE_DIR}/assets/spir-v")
+		set(SHADER_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/shaders")
 	endif()
 
 	# Get absolute paths
@@ -102,8 +106,12 @@ function(compile_slang_shader)
 		VERBATIM
 	)
 
-	# Add custom target to depend on
+	# Refresh the runtime copy even when only shader sources have changed.
+	set(RUNTIME_SHADER_DIR "$<TARGET_FILE_DIR:${SHADER_TARGET}>/assets/spir-v")
 	add_custom_target("${SHADER_TARGET}_compile"
+		COMMAND "${CMAKE_COMMAND}" -E make_directory "${RUNTIME_SHADER_DIR}"
+		COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${SHADER_OUTPUT}" "${RUNTIME_SHADER_DIR}/"
+		VERBATIM
 		DEPENDS "${SHADER_OUTPUT}"
 		SOURCES "${SHADER_SHADER_FILE}"
 	)
@@ -113,10 +121,13 @@ function(compile_slang_shader)
 
 	# Message for user
 	message(STATUS "Shader compilation enabled for ${SHADER_TARGET}: ${SHADER_SHADER_FILE} -> ${SHADER_OUTPUT}")
+	install(FILES "${SHADER_OUTPUT}" DESTINATION "assets/spir-v")
 endfunction()
 
 add_executable(${PROJECT_NAME} main.cpp terrain.cpp axes.cpp main_gui.cpp menu.cpp igui.cpp)
 
+set(GLFW_INSTALL OFF)
+set(GLM_BUILD_INSTALL OFF)
 add_subdirectory(external/glfw)
 add_subdirectory(external/glm)
 add_subdirectory(core)
@@ -147,3 +158,12 @@ target_link_libraries(${PROJECT_NAME}
      EXTRA_ENTRIES fragMain terrainFragMain overlayVertMain hullMain domainMain
      DEPENDENCIES terrain_height.h
  )
+
+install(TARGETS GenesisVK RUNTIME DESTINATION .)
+install(FILES LICENSE DESTINATION .)
+install(FILES external/glfw/LICENSE.md DESTINATION licenses RENAME GLFW.txt)
+install(FILES external/glm/copying.txt DESTINATION licenses RENAME GLM.txt)
+install(FILES external/imgui/LICENSE.txt DESTINATION licenses RENAME Dear-ImGui.txt)
+
+set(CPACK_GENERATOR ZIP)
+include(CPack)

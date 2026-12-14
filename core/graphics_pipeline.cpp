@@ -3,6 +3,7 @@
 #include "graphics_pipeline.h"
 
 #include <filesystem>
+#include <string>
 #include <vector>
 #include <utility>
 
@@ -10,6 +11,33 @@
 
 #include "swapchain.h"
 #include "vulkan_context.h"
+
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <Windows.h>
+
+namespace
+{
+std::filesystem::path executable_directory()
+{
+	std::wstring path(MAX_PATH, L'\0');
+	for (;;)
+	{
+		const auto length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+		if (length == 0)
+		{
+			throw std::runtime_error("Failed to locate the GenesisVK executable.");
+		}
+		if (length < path.size())
+		{
+			path.resize(length);
+			return std::filesystem::path(path).parent_path();
+		}
+		path.resize(path.size() * 2);
+	}
+}
+}
 
 GraphicsPipeline::GraphicsPipeline(GraphicsPipelineConfiguration config)
 	: config_(std::move(config)), layout_(create_pipeline_layout()), pipeline_(create_graphics_pipeline())
@@ -44,7 +72,8 @@ vk::raii::PipelineLayout GraphicsPipeline::create_pipeline_layout() const
 
 vk::raii::Pipeline GraphicsPipeline::create_graphics_pipeline() const
 {
-	const auto shaderPath = std::filesystem::path{GENESISVK_SOURCE_DIR} / config_.shader_code_path;
+	static const auto executableDirectory = executable_directory();
+	const auto shaderPath = executableDirectory / config_.shader_code_path;
 	const auto shaderCode = readFile(shaderPath);
 	const vk::ShaderModuleCreateInfo shaderModuleInfo{
 		.codeSize = shaderCode.size(),
