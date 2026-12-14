@@ -3,6 +3,7 @@
 #include <vector>
 #include <stdexcept>
 #include <fstream>
+#include <filesystem>
 
 // Load validation layers from configuration sources
 inline std::vector<const char*> loadLayersFromConfiguration() {
@@ -10,12 +11,11 @@ inline std::vector<const char*> loadLayersFromConfiguration() {
 }
 
 // Read the contents of a file into a vector of chars in one go.
-static std::vector<char> readFile(const std::string& filename)
+static std::vector<char> readFile(const std::filesystem::path& filename)
 {
-	const std::string filePath = "../../../" + filename; // running from build directory
-	std::ifstream file(filePath,std::ios::ate | std::ios::binary);
+	std::ifstream file(filename, std::ios::ate | std::ios::binary);
 	if (!file.is_open()) {
-		throw std::runtime_error("Failed to open file: " + filePath);
+		throw std::runtime_error("Failed to open file: " + filename.string());
 	}
 
 	std::vector<char> buffer(file.tellg());

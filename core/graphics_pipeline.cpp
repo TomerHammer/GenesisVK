@@ -2,6 +2,7 @@
 
 #include "graphics_pipeline.h"
 
+#include <filesystem>
 #include <vector>
 #include <utility>
 
@@ -43,7 +44,8 @@ vk::raii::PipelineLayout GraphicsPipeline::create_pipeline_layout() const
 
 vk::raii::Pipeline GraphicsPipeline::create_graphics_pipeline() const
 {
-	const auto shaderCode = readFile(config_.shader_code_path);
+	const auto shaderPath = std::filesystem::path{GENESISVK_SOURCE_DIR} / config_.shader_code_path;
+	const auto shaderCode = readFile(shaderPath);
 	const vk::ShaderModuleCreateInfo shaderModuleInfo{
 		.codeSize = shaderCode.size(),
 		.pCode = reinterpret_cast<const uint32_t*>(shaderCode.data())
